@@ -14,6 +14,18 @@ A radiation monitor and a true random number generator in one app:
 - **Honest randomness:** 64 MHz hardware timer, only decays after you press OK, von Neumann extraction, no face bias
 - **SELF-TEST** to check the dice yourself: bit balance, histogram, χ²
 
+## Features
+
+| Screen | What it does | Buttons |
+|---|---|---|
+| **RAD MONITOR** | CPM, µSv/h, analog gauge (log scale 0.01–100 µSv/h), ~2 minute history graph, session dose, status SAFE / ELEVATED / HIGH / DANGER | ◀▶ tube type, ▲▼ clicks on/off, OK reset |
+| **YES / NO** | Think of a question and press OK. The oracle harvests entropy from decays, blinks the LED and answers **YES — DO IT.** or **NO — NOT NOW.** | OK ask, Back cancel |
+| **ATOMIC DIE** | D2, D4, D6, D8, D10, D12, D20, D100, each with its own polyhedron icon. A D6 result is shown as a face with pips | ◀▶ pick a die, OK roll |
+| **SELF-TEST** (in Settings) | Rolls a D6 non-stop and shows the share of ones among bits, a face histogram and a χ² test (a fair die stays below 11.07 in 95% of runs; meaningful from 60 rolls) | OK reset, Back exit |
+| **SETTINGS** | Tube (J305, M4011, SBM-20, SI-29BG), clicks, LED, vibro, entropy mode, SELF-TEST. Saved to the SD card | ▲▼ item, ◀▶/OK value |
+
+The LED blinks on every particle (green / yellow / red by radiation level, yellow while harvesting entropy). While the answer is revealed it cycles colours, then stays green (YES / a die result) or red (NO).
+
 ## Screens
 
 ### Main menu
@@ -46,18 +58,6 @@ Pick D2, D4, D6, D8, D10, D12, D20 or D100 with ◀▶ (each has its own wirefra
 Tube type, clicks, LED, vibro and entropy mode, saved to the SD card. SELF-TEST rolls a D6 non-stop and shows the bit balance, a face histogram and a χ² verdict.
 
 <sub>Screens are rendered by the built-in screen emulator (`make screens`) with the firmware's own u8g2 library and fonts, pixel-identical to the device. Self-test numbers are sample data.</sub>
-
-## Features
-
-| Screen | What it does | Buttons |
-|---|---|---|
-| **RAD MONITOR** | CPM, µSv/h, analog gauge (log scale 0.01–100 µSv/h), ~2 minute history graph, session dose, status SAFE / ELEVATED / HIGH / DANGER | ◀▶ tube type, ▲▼ clicks on/off, OK reset |
-| **YES / NO** | Think of a question and press OK. The oracle harvests entropy from decays, blinks the LED and answers **YES — DO IT.** or **NO — NOT NOW.** | OK ask, Back cancel |
-| **ATOMIC DIE** | D2, D4, D6, D8, D10, D12, D20, D100, each with its own polyhedron icon. A D6 result is shown as a face with pips | ◀▶ pick a die, OK roll |
-| **SELF-TEST** (in Settings) | Rolls a D6 non-stop and shows the share of ones among bits, a face histogram and a χ² test (a fair die stays below 11.07 in 95% of runs; meaningful from 60 rolls) | OK reset, Back exit |
-| **SETTINGS** | Tube (J305, M4011, SBM-20, SI-29BG), clicks, LED, vibro, entropy mode, SELF-TEST. Saved to the SD card | ▲▼ item, ◀▶/OK value |
-
-The LED blinks on every particle (green / yellow / red by radiation level, yellow while harvesting entropy). While the answer is revealed it cycles colours, then stays green (YES / a die result) or red (NO).
 
 ## Where the randomness comes from
 
