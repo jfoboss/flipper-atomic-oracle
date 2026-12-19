@@ -659,14 +659,14 @@ static void draw_geiger(Canvas* canvas, App* app) {
 
     uint8_t lvl = rad_level(app->usvh);
     if(lvl >= 2 && (app->frame / 5) % 2) {
-        canvas_draw_box(canvas, 66, 37, 62, 10);
+        canvas_draw_box(canvas, 66, 36, 62, 9);
         canvas_set_color(canvas, ColorWhite);
     }
-    canvas_draw_str_aligned(canvas, 97, 45, AlignCenter, AlignBottom, warming_up(app) ? "SCANNING" : level_names[lvl]);
+    canvas_draw_str_aligned(canvas, 97, 44, AlignCenter, AlignBottom, warming_up(app) ? "SCANNING" : level_names[lvl]);
     canvas_set_color(canvas, ColorBlack);
 
     snprintf(buf, sizeof(buf), "DOSE %.2fuSv", (double)app->dose_usv);
-    canvas_draw_str_aligned(canvas, 127, 54, AlignRight, AlignBottom, buf);
+    canvas_draw_str_aligned(canvas, 127, 53, AlignRight, AlignBottom, buf);
 
     /* History graph (2 s buckets) */
     uint16_t maxv = 1;
@@ -675,7 +675,7 @@ static void draw_geiger(Canvas* canvas, App* app) {
     canvas_draw_line(canvas, 0, 63, 127, 63);
     for(int i = 0; i < GRAPH_BUCKETS; i++) {
         uint16_t v = app->graph[(app->graph_pos + i) % GRAPH_BUCKETS];
-        int32_t h = (int32_t)v * 7 / maxv;
+        int32_t h = (int32_t)v * 5 / maxv;
         if(v && h == 0) h = 1;
         if(h > 0) canvas_draw_box(canvas, i * 2, 63 - h, 1, h);
     }
@@ -686,14 +686,10 @@ static void draw_harvest(Canvas* canvas, App* app, const char* title) {
     uint32_t now = furi_get_tick();
     draw_header(canvas, title, NULL);
     bool flash = (int32_t)(app->tick_flash_until - now) > 0;
-    if(app->screen == ScreenDice) {
-        art_die(canvas, dice_sides[app->dice_idx], 22, 35, 18, app->spin);
-        if(flash) canvas_draw_circle(canvas, 22, 35, 22);
-    } else {
-        draw_trefoil(canvas, 22, 34, 18, app->spin);
-        canvas_draw_circle(canvas, 22, 34, flash ? 21 : 20);
-        if(flash) canvas_draw_circle(canvas, 22, 34, 23);
-    }
+    draw_trefoil(canvas, 22, 34, 18, app->spin);
+    canvas_draw_circle(canvas, 22, 34, flash ? 21 : 20);
+    if(flash) canvas_draw_circle(canvas, 22, 34, 23);
+    if(app->screen == ScreenDice) art_die(canvas, dice_sides[app->dice_idx], 117, 39, 9, 0);
 
     canvas_set_font(canvas, FontPrimary);
     canvas_draw_str(canvas, 48, 21, "HARVESTING");
@@ -735,6 +731,15 @@ static void draw_reveal(Canvas* canvas, App* app, const char* title) {
     draw_big_text_centered(canvas, 64, 20, s, 4);
 }
 
+static void draw_job_stats(Canvas* canvas, App* app, int32_t baseline) {
+    char buf[40];
+    snprintf(buf, sizeof(buf), "%lu decay%s, %lu bit%s", (unsigned long)app->job_decays,
+             app->job_decays == 1 ? "" : "s", (unsigned long)app->job.raw_bits,
+             app->job.raw_bits == 1 ? "" : "s");
+    canvas_set_font(canvas, FontSecondary);
+    canvas_draw_str_aligned(canvas, 64, baseline, AlignCenter, AlignBottom, buf);
+}
+
 static void draw_oracle(Canvas* canvas, App* app) {
     char buf[40];
     switch(app->phase) {
@@ -758,13 +763,10 @@ static void draw_oracle(Canvas* canvas, App* app) {
         bool yes = app->result == 1;
         draw_header(canvas, "THE ATOM HAS SPOKEN", NULL);
         draw_dotted_frame(canvas, 16, 12, 96, 34, app->frame / 3);
-        draw_big_text_centered(canvas, 64, 16, yes ? "YES" : "NO", 4);
+        draw_big_text_centered(canvas, 64, 15, yes ? "YES" : "NO", 4);
         canvas_set_font(canvas, FontPrimary);
-        canvas_draw_str_aligned(canvas, 64, 56, AlignCenter, AlignBottom, yes ? "DO IT." : "NOT NOW.");
-        canvas_set_font(canvas, FontSecondary);
-        snprintf(buf, sizeof(buf), "%lu decays, %lu bit%s", (unsigned long)app->job_decays,
-                 (unsigned long)app->job.raw_bits, app->job.raw_bits == 1 ? "" : "s");
-        canvas_draw_str_aligned(canvas, 64, 64, AlignCenter, AlignBottom, buf);
+        canvas_draw_str_aligned(canvas, 64, 54, AlignCenter, AlignBottom, yes ? "DO IT." : "NOT NOW.");
+        draw_job_stats(canvas, app, 63);
         break;
     }
     }
@@ -776,15 +778,24 @@ static void draw_dice(Canvas* canvas, App* app) {
     switch(app->phase) {
     case PhaseIdle:
         draw_header(canvas, "ATOMIC DIE", NULL);
-        art_die(canvas, sides, 34, 34, 21, 0);
+        art_die(canvas, sides, 31, 35, 20, 0);
         snprintf(buf, sizeof(buf), "D%u", sides);
-        draw_big_text_centered(canvas, 92, 17, buf, 3);
-        canvas_set_font(canvas, FontPrimary);
-        canvas_draw_str(canvas, 2, 38, "<");
-        canvas_draw_str_aligned(canvas, 127, 38, AlignRight, AlignBottom, ">");
+        {
+            int32_t scale = sides >= 100 ? 2 : 3;
+            int32_t w = big_text_width(buf, scale);
+            int32_t top = sides >= 100 ? 21 : 18;
+            draw_big_text(canvas, 92 - w / 2, top, buf, scale);
+            canvas_set_font(canvas, FontPrimary);
+            canvas_draw_str_aligned(canvas, 92 - w / 2 - 5, 32, AlignRight, AlignCenter, "<");
+            canvas_draw_str_aligned(canvas, 92 + w / 2 + 6, 32, AlignLeft, AlignCenter, ">");
+        }
         canvas_set_font(canvas, FontSecondary);
         if((app->frame / 8) % 2) canvas_draw_str_aligned(canvas, 92, 52, AlignCenter, AlignBottom, "[OK] ROLL");
-        draw_status_footer(canvas, app);
+        if(warming_up(app))
+            snprintf(buf, sizeof(buf), "CPM --");
+        else
+            snprintf(buf, sizeof(buf), "CPM %lu", (unsigned long)(app->cpm + 0.5f));
+        canvas_draw_str_aligned(canvas, 127, 63, AlignRight, AlignBottom, buf);
         break;
     case PhaseHarvest:
         snprintf(buf, sizeof(buf), "ATOMIC DIE  D%u", sides);
@@ -799,18 +810,13 @@ static void draw_dice(Canvas* canvas, App* app) {
         snprintf(buf, sizeof(buf), "ATOMIC DIE  D%u", sides);
         draw_header(canvas, buf, NULL);
         snprintf(buf, sizeof(buf), "%lu", (unsigned long)value);
-        if(sides == 6) {
-            draw_die_face(canvas, 10, 16, 32, value);
-            draw_big_text_centered(canvas, 88, 16, buf, 4);
-        } else {
-            art_die(canvas, sides, 22, 30, 16, 0);
-            draw_big_text_centered(canvas, 82, 16, buf, 4);
-        }
-        canvas_set_font(canvas, FontSecondary);
-        snprintf(buf, sizeof(buf), "%lu decays, %lu bits", (unsigned long)app->job_decays,
-                 (unsigned long)app->job.raw_bits);
-        canvas_draw_str_aligned(canvas, 64, 56, AlignCenter, AlignBottom, buf);
-        canvas_draw_str_aligned(canvas, 64, 64, AlignCenter, AlignBottom, "[OK] again  [<>] die");
+        if(sides == 6)
+            draw_die_face(canvas, 8, 13, 30, value);
+        else
+            art_die(canvas, sides, 23, 28, 15, 0);
+        draw_big_text_centered(canvas, 84, 14, buf, 4);
+        draw_job_stats(canvas, app, 52);
+        canvas_draw_str_aligned(canvas, 64, 63, AlignCenter, AlignBottom, "[OK] again   [< >] die");
         break;
     }
     }
@@ -832,9 +838,9 @@ static void draw_settings(Canvas* canvas, App* app) {
     values[4] = entropy_names[app->settings.entropy];
     values[5] = NULL;
     for(int i = 0; i < 6; i++) {
-        int32_t y = 18 + i * 8;
+        int32_t y = 18 + i * 9;
         if(i == app->settings_sel) {
-            canvas_draw_box(canvas, 0, y - 7, 128, 8);
+            canvas_draw_box(canvas, 0, y - 8, 128, 9);
             canvas_set_color(canvas, ColorWhite);
         }
         canvas_draw_str(canvas, 4, y, labels[i]);

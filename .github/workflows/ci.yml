@@ -48,3 +48,21 @@ jobs:
           name: atomic_oracle-${{ matrix.sdk }}
           path: dist/*.fap
           if-no-files-found: error
+
+  screens:
+    name: Screens
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Render every screen with the firmware's u8g2 and fonts
+        run: |
+          pip install pillow
+          make screens
+      - uses: actions/upload-artifact@v4
+        with:
+          name: screens
+          path: build/screens/*.png
+          if-no-files-found: error

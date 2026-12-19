@@ -90,7 +90,7 @@ static P2 polar(float r, float deg) {
 
 static void pip(Canvas* canvas, const Xf* t, P2 p) {
     if(t->r >= 14)
-        canvas_draw_disc(canvas, px(t, p), py(t, p), 1);
+        canvas_draw_box(canvas, px(t, p) - 1, py(t, p) - 1, 2, 2);
     else
         canvas_draw_dot(canvas, px(t, p), py(t, p));
 }
@@ -105,7 +105,6 @@ static void die_d4(Canvas* canvas, const Xf* t, bool rot) {
     static const P2 v[] = {{0, -1}, {-0.95f, 0.75f}, {0.95f, 0.75f}, {0, 0.3f}};
     static const uint8_t e[][2] = {{0, 1}, {1, 2}, {2, 0}, {3, 0}, {3, 1}, {3, 2}};
     edges(canvas, t, v, e, 6);
-    label(canvas, t, (P2){0.36f, 0.12f}, "4", rot);
 }
 
 static void die_d6(Canvas* canvas, const Xf* t) {
@@ -130,7 +129,6 @@ static void die_d8(Canvas* canvas, const Xf* t, bool rot) {
     static const uint8_t e[][2] = {
         {0, 1}, {1, 2}, {2, 3}, {3, 0}, {3, 4}, {4, 1}, {0, 4}, {4, 2}};
     edges(canvas, t, v, e, 8);
-    label(canvas, t, (P2){0.36f, -0.3f}, "8", rot);
 }
 
 static void die_d10(Canvas* canvas, const Xf* t, bool rot) {
@@ -177,7 +175,6 @@ static void die_d20(Canvas* canvas, const Xf* t, bool rot) {
         line(canvas, t, in[i], o[2 * i]);
         line(canvas, t, in[i], o[(2 * i + 1) % 6]);
     }
-    label(canvas, t, (P2){0, 0.1f}, "20", rot);
 }
 
 static void die_d2(Canvas* canvas, const Xf* t, float rot_deg) {
@@ -225,10 +222,6 @@ void art_die(Canvas* canvas, uint8_t sides, int32_t cx, int32_t cy, int32_t r, f
         fill_convex(canvas, &front, hull, 6);
         canvas_set_color(canvas, ColorBlack);
         die_d10(canvas, &front, true);
-        if(!rot && r >= 14) {
-            canvas_set_font(canvas, FontSecondary);
-            canvas_draw_str_aligned(canvas, front.cx, front.cy, AlignCenter, AlignCenter, "%");
-        }
         break;
     }
     default:
