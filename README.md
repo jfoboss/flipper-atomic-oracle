@@ -14,6 +14,39 @@ A radiation monitor and a true random number generator in one app:
 - **Honest randomness:** 64 MHz hardware timer, only decays after you press OK, von Neumann extraction, no face bias
 - **SELF-TEST** to check the dice yourself: bit balance, histogram, χ²
 
+## Screens
+
+### Main menu
+<img src="docs/screenshots/menu.png" width="384" alt="Main menu">
+
+The trefoil spins on the left, the live CPM is in the footer, so you can see the module working from the first second.
+
+### Rad monitor
+<img src="docs/screenshots/rad_monitor.png" width="384" alt="Rad monitor">
+
+Analog needle on a log scale from 0.01 to 100 µSv/h (heavy ticks mark the danger zone), CPM in big digits, µSv/h, status SAFE / ELEVATED / HIGH / DANGER, session dose and a ~2 minute history graph along the bottom. Every particle clicks and blinks the LED.
+
+### Yes / No oracle
+<img src="docs/screenshots/oracle_ask.png" width="384" alt="Ask your question"> <img src="docs/screenshots/oracle_harvest.png" width="384" alt="Harvesting entropy">
+
+<img src="docs/screenshots/oracle_yes.png" width="384" alt="YES — DO IT."> <img src="docs/screenshots/oracle_no.png" width="384" alt="NO — NOT NOW.">
+
+Think of a question and press OK. The trefoil spins up with every decay while entropy is harvested, the screen dissolves into static, the LED cycles colours, and the atom speaks: **YES — DO IT.** or **NO — NOT NOW.** The last line shows how many decays and bits went into the answer.
+
+### Atomic die
+<img src="docs/screenshots/die_pick.png" width="384" alt="Pick a die"> <img src="docs/screenshots/die_harvest.png" width="384" alt="Rolling">
+
+<img src="docs/screenshots/die_d20_result.png" width="384" alt="D20 result"> <img src="docs/screenshots/die_d6_result.png" width="384" alt="D6 result">
+
+Pick D2, D4, D6, D8, D10, D12, D20 or D100 with ◀▶ (each has its own wireframe icon) and press OK. The chosen die waits in the corner while the trefoil harvests decays. A D6 result is drawn as a face with pips.
+
+### Settings and self-test
+<img src="docs/screenshots/settings.png" width="384" alt="Settings"> <img src="docs/screenshots/self_test.png" width="384" alt="Self-test">
+
+Tube type, clicks, LED, vibro and entropy mode, saved to the SD card. SELF-TEST rolls a D6 non-stop and shows the bit balance, a face histogram and a χ² verdict.
+
+<sub>Screens are rendered by the built-in screen emulator (`make screens`) with the firmware's own u8g2 library and fonts, pixel-identical to the device. Self-test numbers are sample data.</sub>
+
 ## Features
 
 | Screen | What it does | Buttons |
