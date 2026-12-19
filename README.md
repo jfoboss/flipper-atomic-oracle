@@ -1,60 +1,60 @@
 # ☢ Atomic Oracle
 
+**English** | [Русский](README.ru.md)
+
 [![CI](https://github.com/jfoboss/flipper-atomic-oracle/actions/workflows/ci.yml/badge.svg)](https://github.com/jfoboss/flipper-atomic-oracle/actions/workflows/ci.yml) [![Release](https://img.shields.io/github/v/release/jfoboss/flipper-atomic-oracle)](https://github.com/jfoboss/flipper-atomic-oracle/releases/latest)
 
-Flipper Zero app for the GPIO Geiger counter module: a radiation monitor and a true random oracle in a retro wasteland-terminal style.
+Flipper Zero app for the GPIO Geiger counter module: a radiation monitor and an "atomic oracle" with true randomness from radioactive decay, in a retro wasteland-terminal style.
 
-Приложение для Flipper Zero и GPIO-модуля счётчика Гейгера: радиометр и «атомный оракул» с настоящей случайностью из радиоактивного распада, в стиле ретро-терминала пустоши.
+A radiation monitor and a true random number generator in one app:
 
-Радиометр и генератор настоящей случайности в одном приложении:
+- **Analog rad meter** with a log scale, a ~2 minute history graph and session dose
+- **Yes/No oracle:** the trefoil spins up with every particle, the screen dissolves into static, the LED cycles colours, and the answer appears in big CRT-dot letters
+- **Polyhedral dice** D2–D100, each with its own wireframe icon
+- **Honest randomness:** 64 MHz hardware timer, only decays after you press OK, von Neumann extraction, no face bias
+- **SELF-TEST** to check the dice yourself: bit balance, histogram, χ²
 
-- **Стрелочный радиометр** с логарифмической шкалой, графиком за ~2 минуты и дозой за сеанс
-- **Оракул да/нет:** трефойл раскручивается от каждой частицы, экран рассыпается помехами, светодиод перебирает цвета, и появляется ответ крупными «CRT-точками»
-- **Многогранные кубики** D2–D100, у каждого своя проволочная пиктограмма
-- **Честная случайность:** аппаратный таймер 64 МГц, только распады после нажатия OK, метод фон Неймана, без смещения граней
-- **SELF-TEST**, чтобы проверить кубик самому: баланс бит, гистограмма, χ²
+## Features
 
-## Что умеет
-
-| Экран | Что делает | Кнопки |
+| Screen | What it does | Buttons |
 |---|---|---|
-| **RAD MONITOR** | CPM, мкЗв/ч, стрелочный индикатор (лог. шкала 0.01–100 мкЗв/ч), график за ~2 минуты, накопленная доза за сеанс, статус SAFE / ELEVATED / HIGH / DANGER | ◀▶ тип трубки, ▲▼ щелчки вкл/выкл, OK сброс |
-| **YES / NO** | Задайте вопрос мысленно, нажмите OK. Оракул собирает энтропию из распадов, мигает светодиодом и отвечает **YES — DO IT.** или **NO — NOT NOW.** | OK спросить, Back отмена |
-| **ATOMIC DIE** | Кубик D2, D4, D6, D8, D10, D12, D20, D100. У каждого кубика своя пиктограмма-многогранник, пока собирается энтропия, она крутится. Результат D6 показывается гранью с точками | ◀▶ выбор кубика, OK бросок |
-| **SELF-TEST** (в Settings) | Непрерывно бросает D6 и показывает долю единиц среди бит, гистограмму граней и критерий χ² (у честного кубика в 95% случаев меньше 11.07, имеет смысл от 60 бросков) | OK сброс, Back выход |
-| **SETTINGS** | Трубка (J305, M4011, SBM-20, SI-29BG), щелчки, светодиод, вибро, режим энтропии, вход в SELF-TEST. Сохраняются на SD-карту | ▲▼ пункт, ◀▶/OK значение |
+| **RAD MONITOR** | CPM, µSv/h, analog gauge (log scale 0.01–100 µSv/h), ~2 minute history graph, session dose, status SAFE / ELEVATED / HIGH / DANGER | ◀▶ tube type, ▲▼ clicks on/off, OK reset |
+| **YES / NO** | Think of a question and press OK. The oracle harvests entropy from decays, blinks the LED and answers **YES — DO IT.** or **NO — NOT NOW.** | OK ask, Back cancel |
+| **ATOMIC DIE** | D2, D4, D6, D8, D10, D12, D20, D100, each with its own polyhedron icon. A D6 result is shown as a face with pips | ◀▶ pick a die, OK roll |
+| **SELF-TEST** (in Settings) | Rolls a D6 non-stop and shows the share of ones among bits, a face histogram and a χ² test (a fair die stays below 11.07 in 95% of runs; meaningful from 60 rolls) | OK reset, Back exit |
+| **SETTINGS** | Tube (J305, M4011, SBM-20, SI-29BG), clicks, LED, vibro, entropy mode, SELF-TEST. Saved to the SD card | ▲▼ item, ◀▶/OK value |
 
-Светодиод мигает на каждой частице (зелёный/жёлтый/красный по уровню фона, жёлтый во время сбора энтропии), при раскрытии ответа цвета перебираются, затем горит зелёный (YES / результат) или красный (NO).
+The LED blinks on every particle (green / yellow / red by radiation level, yellow while harvesting entropy). While the answer is revealed it cycles colours, then stays green (YES / a die result) or red (NO).
 
-## Откуда случайность
+## Where the randomness comes from
 
-Каждый импульс с пина A7 получает в прерывании метку времени от аппаратного 32-битного таймера TIM2 (64 МГц). Пока приложение открыто, Flipper не уходит в глубокий сон, поэтому таймер идёт непрерывно и метки соответствуют реальному времени. Учитываются только распады, случившиеся **после** нажатия OK.
+Every pulse on pin A7 gets a timestamp in the interrupt from the 32-bit hardware timer TIM2 (64 MHz). While the app is open, Flipper does not enter deep sleep, so the timer runs continuously and timestamps are real time. Only decays that happen **after** you press OK count.
 
-- **PURE** (по умолчанию): метод фон Неймана. Берутся два соседних непересекающихся интервала между распадами: t1 < t2 → 0, t1 > t2 → 1, равные отбрасываются. Не зависит от формы распределения и активности источника, смещения нет. 1 бит на 2 распада.
-- **TURBO**: 4 бита из середины длины интервала в тактах (биты 2–5). Разброс интервалов — сотни миллионов тактов, поэтому эти биты равномерны. 4 бита на распад.
+- **PURE** (default): von Neumann method. Take two adjacent, non-overlapping intervals between decays: t1 < t2 → 0, t1 > t2 → 1, equal ones are dropped. Independent of the interval distribution and source activity, no bias. 1 bit per 2 decays.
+- **TURBO**: 4 bits from the middle of the interval length in timer ticks (bits 2–5). Intervals spread over hundreds of millions of ticks, so these bits are uniform. 4 bits per decay.
 
-Число нужной длины собирается из бит и проверяется: если оно вне диапазона (например, 7 при броске D6), оно отбрасывается и собирается заново (rejection sampling, без смещения от деления по модулю). На экране результата видно, сколько распадов и бит ушло.
+A number of the right width is assembled from bits and checked: if it is out of range (say, 7 on a D6), it is discarded and drawn again (rejection sampling, no modulo bias). The result screen shows how many decays and bits went into it.
 
-На естественном фоне (J305: примерно 15–30 CPM) в режиме PURE ответ да/нет занимает около 5–15 секунд, D20 около минуты. Если нужно быстрее, включите TURBO или поднесите источник.
+On natural background (J305: roughly 15–30 CPM) in PURE mode a yes/no answer takes about 5–15 seconds, a D20 about a minute. For faster answers, switch to TURBO or bring a source closer.
 
-## Железо
+## Hardware
 
-### Совместимые модули
+### Compatible modules
 
-- [Geiger Counter for Flipper Zero (плата @Kasiin)](https://aliexpress.com/item/1005010682209908.html) на AliExpress, трубка **J305** (стоит в приложении по умолчанию), [инструкция производителя](http://kasiin.cn/archives/15.html). На нём приложение проверено автором.
-- Другие модули, у которых выход импульсов разведён на **A7**, тоже должны работать. Если у вас другой модуль и он работает (или не работает), напишите в Issues.
+- [Geiger Counter for Flipper Zero (board by @Kasiin)](https://aliexpress.com/item/1005010682209908.html) on AliExpress, **J305** tube (the app's default), [maker's instructions](http://kasiin.cn/archives/15.html). Tested by the author.
+- Other modules with the pulse output on **A7** should work too. If you have a different module and it works (or doesn't), please open an issue.
 
-### Подключение
+### Connection
 
-- Модуль счётчика Гейгера с выходом импульсов на **A7** (активный низкий уровень, прерывание по спаду).
-- Приложение включает **5V** на гребёнке GPIO и выключает при выходе, если включало само.
-- Пересчёт CPM → мкЗв/ч зависит от трубки и приблизителен. Это не дозиметр для принятия решений о безопасности.
+- Geiger counter module with the pulse output on **A7** (active low, falling-edge interrupt).
+- The app turns on **5V** on the GPIO header and turns it off on exit if it was the one that turned it on.
+- The CPM → µSv/h conversion depends on the tube and is approximate. This is not a dosimeter for safety decisions.
 
-## Установка
+## Install
 
-Скачайте `.fap` из [последнего релиза](https://github.com/jfoboss/flipper-atomic-oracle/releases/latest) и положите его через qFlipper в `SD Card/apps/GPIO/`.
+Download the `.fap` from the [latest release](https://github.com/jfoboss/flipper-atomic-oracle/releases/latest) and copy it with qFlipper to `SD Card/apps/GPIO/`.
 
-## Сборка
+## Build
 
 ```bash
 pip install ufbt
@@ -68,37 +68,37 @@ ufbt update --channel=release
 ufbt
 ```
 
-Готовый файл: `dist/atomic_oracle.fap`. Запустить прямо на подключённом Flipper:
+The result is `dist/atomic_oracle.fap`. To run it right away on a connected Flipper:
 
 ```bash
 ufbt launch
 ```
 
-## Тесты
+## Tests
 
-Логика случайности (`oracle_core.c`) не зависит от прошивки и тестируется на компьютере: граничные случаи и симуляция распадов (по 200 000 бросков на режим, проверка χ² и баланса бит).
+The randomness logic (`oracle_core.c`) has no firmware dependencies and is tested on a PC: edge cases plus simulated decays (200,000 rolls per mode, χ² and bit balance checks).
 
 ```bash
 make test
 ```
 
-## Эмулятор экрана
+## Screen emulator
 
-`make screens` рисует все экраны приложения на компьютере той же библиотекой u8g2 и теми же шрифтами, что и прошивка (исходники подтягиваются из `flipperzero-firmware`). Картинки и общий лист `sheet.png` появляются в `build/screens/`. В CI они прикладываются к каждому PR как артефакт `screens`, так что вёрстку можно проверить без Flipper.
+`make screens` renders every screen of the app on a PC with the same u8g2 library and fonts as the firmware (sources are fetched from `flipperzero-firmware`). Images and a contact sheet `sheet.png` go to `build/screens/`. CI attaches them to every PR as the `screens` artifact, so the layout can be reviewed without a Flipper.
 
-## Разработка и релизы
+## Development and releases
 
-- Изменения вносятся через pull request в `main`. На каждый PR запускаются тесты и сборка под SDK release и rc (`.github/workflows/ci.yml`), готовый `.fap` лежит в артефактах запуска.
-- **Релиз** (`.github/workflows/release.yml`) запускается после влития PR в `main` и кнопкой **Run workflow** во вкладке Actions. Он публикуется, только если версии `fap_version` из `application.fam` ещё нет в тегах: поднимите версию и добавьте сверху `docs/changelog.md` запись `vX.Y:`. Текст этой записи станет описанием релиза, к нему прикладывается `.fap`.
+- Changes go through pull requests to `main`. Every PR runs the tests and builds against the release and rc SDKs (`.github/workflows/ci.yml`); the built `.fap` is in the run artifacts.
+- **Release** (`.github/workflows/release.yml`) runs after a PR is merged into `main` and from the **Run workflow** button in the Actions tab. It publishes only if `fap_version` from `application.fam` has no tag yet: bump the version and add a `vX.Y:` entry at the top of `docs/changelog.md`. That entry becomes the release notes, and the `.fap` is attached.
 
-## Публикация в Flipper Apps Catalog
+## Publishing to the Flipper Apps Catalog
 
-Смотрите [docs/CATALOG.md](docs/CATALOG.md).
+See [docs/CATALOG.md](docs/CATALOG.md) (in Russian).
 
-## Благодарности
+## Credits
 
-Идея вдохновлена приложениями [Geiger Counter](https://github.com/nmrr/flipperzero-geigercounter) и [Atomic Dice Roller](https://github.com/nmrr/flipperzero-atomicdiceroller) от nmrr. Код написан заново.
+Inspired by [Geiger Counter](https://github.com/nmrr/flipperzero-geigercounter) and [Atomic Dice Roller](https://github.com/nmrr/flipperzero-atomicdiceroller) by nmrr. The code is written from scratch.
 
-## Лицензия
+## License
 
 MIT
