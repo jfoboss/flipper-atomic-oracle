@@ -5,8 +5,8 @@
  * Each pulse is timestamped in the interrupt with TIM2, a 32-bit hardware
  * timer free-running at 64 MHz. The app holds "insomnia" so the MCU never
  * enters STOP mode; TIM2 keeps counting through light sleep, so timestamps
- * are real time. (The CPU cycle counter, DWT, stops while the core sleeps
- * and measures CPU work, not time: v1.0/v1.1 used it and that was a bug.)
+ * are real time. (The CPU cycle counter, DWT, would not do: it stops while
+ * the core sleeps and measures CPU work, not time.)
  * If TIM2 is busy, the app falls back to the 1 ms system tick and allows
  * PURE mode only.
  *
