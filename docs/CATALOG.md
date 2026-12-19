@@ -4,7 +4,7 @@
 
 ## Что уже готово
 
-- `application.fam`: appid `atomic_oracle`, категория `GPIO`, версия `1.0`, описание.
+- `application.fam`: appid `atomic_oracle`, категория `GPIO`, версия `1.2`, описание.
 - Иконка 10x10, 1 бит: `atomic_oracle.png`.
 - Описание для магазина: `docs/README.md`, changelog: `docs/changelog.md`.
 - Открытая лицензия: MIT.
@@ -15,7 +15,7 @@
 
 1. Проверить приложение на реальном Flipper с модулем.
 2. Снять скриншоты в qFlipper (не менять размер и формат), положить в `screenshots/` под именами из манифеста, закоммитить и запушить.
-3. Сделать форк `flipperdevices/flipper-application-catalog`, ветку `<username>/atomic_oracle_1.0`.
+3. Сделать форк `flipperdevices/flipper-application-catalog`, ветку `<username>/atomic_oracle_1.2`.
 4. Скопировать `catalog/manifest.yml` в `applications/GPIO/atomic_oracle/manifest.yml`, вписать ссылку на репозиторий и полный SHA последнего коммита.
 5. Проверить бандлером в корне форка:
 
