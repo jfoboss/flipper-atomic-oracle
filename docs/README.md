@@ -4,7 +4,7 @@ RAD MONITOR: counts per minute, uSv/h, analog gauge, history graph and session d
 
 YES / NO: think of a question, press OK. The app harvests entropy from the timing of radioactive decays and answers YES (do it) or NO (not now).
 
-ATOMIC DIE: pick D2, D4, D6, D8, D10, D12, D20 or D100 with Left/Right, press OK to roll.
+ATOMIC DIE: pick D2, D4, D6, D8, D10, D12, D20 or D100 with Left/Right, press OK to roll. Each die has its own polyhedral icon that spins while entropy is harvested.
 
 SELF-TEST (inside SETTINGS): rolls a D6 continuously and shows bit balance, a histogram and a chi-square check.
 

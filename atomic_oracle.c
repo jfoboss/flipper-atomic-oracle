@@ -38,6 +38,7 @@
 #include <stm32wbxx.h>
 #include <math.h>
 
+#include "art.h"
 #include "oracle_core.h"
 #include <stdio.h>
 #include <stdlib.h>
@@ -272,26 +273,7 @@ static void draw_big_text_centered(Canvas* canvas, int32_t cx, int32_t y, const 
 /* Pseudo-graphics                                                    */
 /* ------------------------------------------------------------------ */
 
-static void draw_trefoil(Canvas* canvas, int32_t cx, int32_t cy, int32_t r, float rot_deg) {
-    float r_hub = r * 0.22f;
-    float r_in = r * 0.36f;
-    for(int32_t y = -r; y <= r; y++) {
-        for(int32_t x = -r; x <= r; x++) {
-            float d = sqrtf((float)(x * x + y * y));
-            if(d > r) continue;
-            bool on = false;
-            if(d <= r_hub) {
-                on = true;
-            } else if(d >= r_in) {
-                float a = atan2f((float)-y, (float)x) * 57.29578f - rot_deg;
-                a = fmodf(a, 120.0f);
-                if(a < 0) a += 120.0f;
-                on = a < 60.0f;
-            }
-            if(on) canvas_draw_dot(canvas, cx + x, cy + y);
-        }
-    }
-}
+#define draw_trefoil art_trefoil
 
 static void draw_header(Canvas* canvas, const char* title, const char* right) {
     canvas_set_color(canvas, ColorBlack);
@@ -704,9 +686,14 @@ static void draw_harvest(Canvas* canvas, App* app, const char* title) {
     uint32_t now = furi_get_tick();
     draw_header(canvas, title, NULL);
     bool flash = (int32_t)(app->tick_flash_until - now) > 0;
-    draw_trefoil(canvas, 22, 34, 18, app->spin);
-    canvas_draw_circle(canvas, 22, 34, flash ? 21 : 20);
-    if(flash) canvas_draw_circle(canvas, 22, 34, 23);
+    if(app->screen == ScreenDice) {
+        art_die(canvas, dice_sides[app->dice_idx], 22, 35, 18, app->spin);
+        if(flash) canvas_draw_circle(canvas, 22, 35, 22);
+    } else {
+        draw_trefoil(canvas, 22, 34, 18, app->spin);
+        canvas_draw_circle(canvas, 22, 34, flash ? 21 : 20);
+        if(flash) canvas_draw_circle(canvas, 22, 34, 23);
+    }
 
     canvas_set_font(canvas, FontPrimary);
     canvas_draw_str(canvas, 48, 21, "HARVESTING");
@@ -789,13 +776,14 @@ static void draw_dice(Canvas* canvas, App* app) {
     switch(app->phase) {
     case PhaseIdle:
         draw_header(canvas, "ATOMIC DIE", NULL);
+        art_die(canvas, sides, 34, 34, 21, 0);
         snprintf(buf, sizeof(buf), "D%u", sides);
-        draw_big_text_centered(canvas, 64, 18, buf, 3);
+        draw_big_text_centered(canvas, 92, 17, buf, 3);
         canvas_set_font(canvas, FontPrimary);
-        canvas_draw_str(canvas, 4, 32, "<");
-        canvas_draw_str_aligned(canvas, 124, 32, AlignRight, AlignBottom, ">");
+        canvas_draw_str(canvas, 2, 38, "<");
+        canvas_draw_str_aligned(canvas, 127, 38, AlignRight, AlignBottom, ">");
         canvas_set_font(canvas, FontSecondary);
-        if((app->frame / 8) % 2) canvas_draw_str_aligned(canvas, 64, 56, AlignCenter, AlignBottom, "[OK] ROLL");
+        if((app->frame / 8) % 2) canvas_draw_str_aligned(canvas, 92, 52, AlignCenter, AlignBottom, "[OK] ROLL");
         draw_status_footer(canvas, app);
         break;
     case PhaseHarvest:
@@ -815,8 +803,8 @@ static void draw_dice(Canvas* canvas, App* app) {
             draw_die_face(canvas, 10, 16, 32, value);
             draw_big_text_centered(canvas, 88, 16, buf, 4);
         } else {
-            draw_dotted_frame(canvas, 14, 12, 100, 34, app->frame / 3);
-            draw_big_text_centered(canvas, 64, 16, buf, 4);
+            art_die(canvas, sides, 22, 30, 16, 0);
+            draw_big_text_centered(canvas, 82, 16, buf, 4);
         }
         canvas_set_font(canvas, FontSecondary);
         snprintf(buf, sizeof(buf), "%lu decays, %lu bits", (unsigned long)app->job_decays,
