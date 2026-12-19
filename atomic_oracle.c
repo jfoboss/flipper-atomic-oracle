@@ -28,6 +28,7 @@
 #include <notification/notification.h>
 #include <notification/notification_messages.h>
 #include <storage/storage.h>
+#include <expansion/expansion.h>
 #include <stm32wbxx.h>
 #include <math.h>
 #include <stdio.h>
@@ -140,6 +141,7 @@ typedef struct {
     ViewPort* view_port;
     Gui* gui;
     NotificationApp* notif;
+    Expansion* expansion;
     FuriTimer* timer;
     bool otg_enabled_by_us;
 
@@ -1076,6 +1078,11 @@ int32_t atomic_oracle_app(void* p) {
         app->otg_enabled_by_us = furi_hal_power_is_otg_enabled();
     }
 
+    /* A7 shares EXTI line 7 with USART RX (PB7), which the expansion
+     * service watches for modules. Release it while we own the pin. */
+    app->expansion = furi_record_open(RECORD_EXPANSION);
+    expansion_disable(app->expansion);
+
     furi_hal_gpio_init(GEIGER_PIN, GpioModeInterruptFall, GpioPullUp, GpioSpeedVeryHigh);
     furi_hal_gpio_add_int_callback(GEIGER_PIN, geiger_isr, app);
 
@@ -1118,6 +1125,9 @@ int32_t atomic_oracle_app(void* p) {
     furi_hal_gpio_remove_int_callback(GEIGER_PIN);
     furi_hal_gpio_init_simple(GEIGER_PIN, GpioModeAnalog);
     if(app->otg_enabled_by_us) furi_hal_power_disable_otg();
+
+    expansion_enable(app->expansion);
+    furi_record_close(RECORD_EXPANSION);
 
     notification_message(app->notif, &sequence_reset_rgb);
     notification_message(app->notif, &sequence_display_backlight_enforce_auto);
