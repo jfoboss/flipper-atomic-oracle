@@ -138,12 +138,11 @@ typedef enum {
     MenuGeiger,
     MenuOracle,
     MenuDice,
-    MenuTest,
     MenuSettings,
     MenuCount,
 } MenuItem;
 
-static const char* const menu_names[] = {"RAD MONITOR", "YES / NO", "ATOMIC DIE", "SELF-TEST", "SETTINGS"};
+static const char* const menu_names[] = {"RAD MONITOR", "YES / NO", "ATOMIC DIE", "SETTINGS"};
 
 typedef struct {
     FuriMutex* mutex;
@@ -655,9 +654,9 @@ static void draw_menu(Canvas* canvas, App* app) {
 
     canvas_set_font(canvas, FontSecondary);
     for(uint8_t i = 0; i < MenuCount; i++) {
-        int32_t y = 19 + i * 9;
+        int32_t y = 20 + i * 10;
         if(i == app->menu_sel) {
-            canvas_draw_box(canvas, 44, y - 8, 84, 9);
+            canvas_draw_box(canvas, 44, y - 8, 84, 10);
             canvas_set_color(canvas, ColorWhite);
             canvas_draw_str(canvas, 47, y, ">");
             canvas_draw_str(canvas, 53, y, menu_names[i]);
@@ -666,6 +665,7 @@ static void draw_menu(Canvas* canvas, App* app) {
             canvas_draw_str(canvas, 53, y, menu_names[i]);
         }
     }
+    canvas_draw_line(canvas, 0, 54, 127, 54);
     draw_status_footer(canvas, app);
 }
 
@@ -862,29 +862,34 @@ static void draw_dice(Canvas* canvas, App* app) {
 
 static void draw_settings(Canvas* canvas, App* app) {
     char buf[32];
-    draw_header(canvas, "SETTINGS", NULL);
+    draw_header(
+        canvas,
+        "SETTINGS",
+        app->settings_sel == 4 ? (app->settings.entropy ? "4 bit/decay" : "1 bit/2 decays") : NULL);
     canvas_set_font(canvas, FontSecondary);
-    const char* labels[] = {"TUBE", "CLICKS", "LED", "VIBRO", "ENTROPY"};
-    const char* values[5];
+    const char* labels[] = {"TUBE", "CLICKS", "LED", "VIBRO", "ENTROPY", "SELF-TEST"};
+    const char* values[6];
     values[0] = tubes[app->settings.tube].name;
     values[1] = app->settings.clicks ? "ON" : "OFF";
     values[2] = app->settings.led ? "ON" : "OFF";
     values[3] = app->settings.vibro ? "ON" : "OFF";
     values[4] = entropy_names[app->settings.entropy];
-    for(int i = 0; i < 5; i++) {
-        int32_t y = 20 + i * 9;
+    values[5] = NULL;
+    for(int i = 0; i < 6; i++) {
+        int32_t y = 18 + i * 8;
         if(i == app->settings_sel) {
-            canvas_draw_box(canvas, 0, y - 8, 128, 9);
+            canvas_draw_box(canvas, 0, y - 7, 128, 8);
             canvas_set_color(canvas, ColorWhite);
         }
         canvas_draw_str(canvas, 4, y, labels[i]);
-        snprintf(buf, sizeof(buf), "< %s >", values[i]);
+        if(values[i])
+            snprintf(buf, sizeof(buf), "< %s >", values[i]);
+        else
+            snprintf(buf, sizeof(buf), "[OK] >");
         canvas_draw_str_aligned(canvas, 124, y, AlignRight, AlignBottom, buf);
         canvas_set_color(canvas, ColorBlack);
     }
-    canvas_draw_str(canvas, 4, 64, app->settings_sel == 4 ?
-                                       (app->settings.entropy ? "4 bits per decay" : "1 bit per 2 decays") :
-                                       "");
+    /* entropy hint lives in the header (see above) */
 }
 
 static void draw_test(Canvas* canvas, App* app) {
@@ -1035,12 +1040,8 @@ static bool handle_input(App* app, InputEvent* in) {
         if(k == InputKeyUp) app->menu_sel = (app->menu_sel + MenuCount - 1) % MenuCount;
         if(k == InputKeyDown) app->menu_sel = (app->menu_sel + 1) % MenuCount;
         if(k == InputKeyOk) {
-            static const Screen targets[] = {ScreenGeiger, ScreenOracle, ScreenDice, ScreenTest, ScreenSettings};
+            static const Screen targets[] = {ScreenGeiger, ScreenOracle, ScreenDice, ScreenSettings};
             go(app, targets[app->menu_sel]);
-            if(app->screen == ScreenTest) {
-                test_reset(app);
-                job_start(app, 6);
-            }
         }
         break;
 
@@ -1082,7 +1083,7 @@ static bool handle_input(App* app, InputEvent* in) {
 
     case ScreenTest:
         if(k == InputKeyBack) {
-            go(app, ScreenMenu);
+            go(app, ScreenSettings);
             break;
         }
         if(k == InputKeyOk) {
@@ -1097,8 +1098,17 @@ static bool handle_input(App* app, InputEvent* in) {
             go(app, ScreenMenu);
             break;
         }
-        if(k == InputKeyUp) app->settings_sel = (app->settings_sel + 4) % 5;
-        if(k == InputKeyDown) app->settings_sel = (app->settings_sel + 1) % 5;
+        if(k == InputKeyUp) app->settings_sel = (app->settings_sel + 5) % 6;
+        if(k == InputKeyDown) app->settings_sel = (app->settings_sel + 1) % 6;
+        if(app->settings_sel == 5) {
+            if(k == InputKeyOk || k == InputKeyRight) {
+                settings_save(&app->settings);
+                go(app, ScreenTest);
+                test_reset(app);
+                job_start(app, 6);
+            }
+            break;
+        }
         if(k == InputKeyLeft || k == InputKeyRight || k == InputKeyOk) {
             int d = k == InputKeyLeft ? -1 : 1;
             switch(app->settings_sel) {

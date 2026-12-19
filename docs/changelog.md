@@ -1,5 +1,5 @@
 v1.2:
-Fix biased randomness: timestamp decays with the TIM2 hardware timer in real time instead of the CPU cycle counter, which stops while the CPU sleeps. Add SELF-TEST screen (bit balance, D6 histogram, chi-square).
+Fix biased randomness: timestamp decays with the TIM2 hardware timer in real time instead of the CPU cycle counter, which stops while the CPU sleeps. Add SELF-TEST screen (bit balance, D6 histogram, chi-square). SELF-TEST lives in SETTINGS.
 
 v1.1:
 Fix crash on start: release EXTI line 7 from the expansion module service while the app runs.
