@@ -11,5 +11,5 @@ App(
     fap_version="1.2",
     fap_author="jfoboss",
     fap_weburl="https://github.com/jfoboss/flipper-atomic-oracle",
-    fap_description="Geiger counter + true random oracle (yes/no, dice) powered by radioactive decay. Retro wasteland terminal UI.",
+    fap_description="Radiation monitor + true random yes/no oracle and dice from radioactive decay. Retro terminal UI, analog gauge, self-test.",
 )
