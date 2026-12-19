@@ -41,7 +41,7 @@ Flipper Zero app for the GPIO Geiger counter module: a radiation monitor and a t
 
 ### Совместимые модули
 
-- [Geiger Counter for Flipper Zero (плата @Kasiin)](https://aliexpress.com/item/1005010682209908.html) на AliExpress: на нём приложение проверено автором.
+- [Geiger Counter for Flipper Zero (плата @Kasiin)](https://aliexpress.com/item/1005010682209908.html) на AliExpress, трубка **J305** (стоит в приложении по умолчанию), [инструкция производителя](http://kasiin.cn/archives/15.html). На нём приложение проверено автором.
 - Другие модули, у которых выход импульсов разведён на **A7**, тоже должны работать. Если у вас другой модуль и он работает (или не работает), напишите в Issues.
 
 ### Подключение
