@@ -37,6 +37,8 @@
 #include <expansion/expansion.h>
 #include <stm32wbxx.h>
 #include <math.h>
+
+#include "oracle_core.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -191,19 +193,13 @@ typedef struct {
     bool have_last;
     uint32_t last_cyc;
     uint32_t last_ms;
-    bool have_pend;
-    uint32_t pend_interval;
+    OracleExtractor extractor;
 
     /* Oracle / dice job */
     Phase phase;
     uint8_t dice_idx;
-    uint32_t job_range; /* 2 for yes/no */
-    uint8_t job_bits_needed;
-    uint8_t job_bits_have;
-    uint32_t job_acc;
-    uint32_t job_raw_bits;
+    OracleSampler job; /* range 2 for yes/no */
     uint32_t job_decays;
-    uint32_t job_rejects;
     uint32_t job_started_ms;
     uint32_t result; /* 0..range-1 */
     uint32_t reveal_start;
@@ -448,49 +444,29 @@ static const char* const level_names[] = {"SAFE", "ELEVATED", "HIGH", "DANGER"};
 /* Oracle job                                                         */
 /* ------------------------------------------------------------------ */
 
-static uint8_t bits_for_range(uint32_t range) {
-    uint8_t bits = 0;
-    while((1u << bits) < range) bits++;
-    return bits;
-}
-
 static void job_start(App* app, uint32_t range) {
     app->phase = PhaseHarvest;
-    app->job_range = range;
-    app->job_bits_needed = bits_for_range(range);
-    app->job_bits_have = 0;
-    app->job_acc = 0;
-    app->job_raw_bits = 0;
+    oracle_sampler_init(&app->job, range);
     app->job_decays = 0;
-    app->job_rejects = 0;
     app->job_started_ms = furi_get_tick();
     /* Only decays that happen after the question count. */
-    app->have_pend = false;
+    oracle_extractor_reset(&app->extractor);
     app->spin_speed = 2.0f;
 }
 
 static void job_feed_bit(App* app, uint32_t bit) {
     if(app->phase != PhaseHarvest) return;
-    app->job_raw_bits++;
     if(app->screen == ScreenTest) app->test_bits[bit & 1]++;
-    app->job_acc = (app->job_acc << 1) | (bit & 1);
-    app->job_bits_have++;
-    if(app->job_bits_have < app->job_bits_needed) return;
+    int32_t value = oracle_sampler_feed(&app->job, bit);
+    if(value == ORACLE_PENDING) return;
 
-    if(app->job_acc < app->job_range && app->screen == ScreenTest) {
-        app->test_hist[app->job_acc]++;
+    if(app->screen == ScreenTest) {
+        app->test_hist[value]++;
         app->test_rolls++;
-        app->job_acc = 0;
-        app->job_bits_have = 0;
-    } else if(app->job_acc < app->job_range) {
-        app->result = app->job_acc;
+    } else {
+        app->result = (uint32_t)value;
         app->phase = PhaseReveal;
         app->reveal_start = furi_get_tick();
-    } else {
-        /* Rejection sampling: value out of range, draw again. */
-        app->job_rejects++;
-        app->job_acc = 0;
-        app->job_bits_have = 0;
     }
 }
 
@@ -516,21 +492,13 @@ static void process_tick(App* app, uint32_t cyc, uint32_t ms) {
         if(ms_d < SHORT_INTERVAL_MS) app->test_short++;
 
         if(ms_d > MAX_INTERVAL_MS) {
-            app->have_pend = false; /* cycle counter may have wrapped */
+            oracle_extractor_reset(&app->extractor); /* timer may have wrapped */
         } else if(app->phase == PhaseHarvest) {
-            if(app->settings.entropy == EntropyTurbo && app->tim2_owned) {
-                uint32_t nib = (interval >> 2) & 0x0F;
-                for(int i = 3; i >= 0 && app->phase == PhaseHarvest; i--) {
-                    job_feed_bit(app, (nib >> i) & 1);
-                }
-            } else if(!app->have_pend) {
-                app->pend_interval = interval;
-                app->have_pend = true;
-            } else {
-                app->have_pend = false;
-                if(app->pend_interval != interval) {
-                    job_feed_bit(app, app->pend_interval > interval ? 1 : 0);
-                }
+            uint8_t bits[4];
+            bool turbo = app->settings.entropy == EntropyTurbo && app->tim2_owned;
+            uint8_t n = oracle_extract(&app->extractor, interval, turbo, bits);
+            for(uint8_t i = 0; i < n && app->phase == PhaseHarvest; i++) {
+                job_feed_bit(app, bits[i]);
             }
         }
     }
@@ -748,16 +716,16 @@ static void draw_harvest(Canvas* canvas, App* app, const char* title) {
     canvas_draw_str(canvas, 48, 30, buf);
     snprintf(buf, sizeof(buf), "DECAYS %lu", (unsigned long)app->job_decays);
     canvas_draw_str(canvas, 48, 40, buf);
-    snprintf(buf, sizeof(buf), "BITS %u/%u", app->job_bits_have, app->job_bits_needed);
+    snprintf(buf, sizeof(buf), "BITS %u/%u", app->job.bits_have, app->job.bits_needed);
     canvas_draw_str(canvas, 48, 49, buf);
-    if(app->job_rejects) {
-        snprintf(buf, sizeof(buf), "R%lu", (unsigned long)app->job_rejects);
+    if(app->job.rejects) {
+        snprintf(buf, sizeof(buf), "R%lu", (unsigned long)app->job.rejects);
         canvas_draw_str_aligned(canvas, 127, 49, AlignRight, AlignBottom, buf);
     }
 
-    float frac = (float)app->job_bits_have / (float)app->job_bits_needed;
-    if(app->settings.entropy == EntropyPure && app->have_pend && app->job_bits_needed)
-        frac += 0.5f / app->job_bits_needed;
+    float frac = (float)app->job.bits_have / (float)app->job.bits_needed;
+    if(app->settings.entropy == EntropyPure && app->extractor.have_pend && app->job.bits_needed)
+        frac += 0.5f / app->job.bits_needed;
     draw_progress(canvas, 48, 53, 80, frac);
 
     if(now - app->last_tick_ms > NO_SIGNAL_MS && now - app->job_started_ms > NO_SIGNAL_MS &&
@@ -808,7 +776,7 @@ static void draw_oracle(Canvas* canvas, App* app) {
         canvas_draw_str_aligned(canvas, 64, 56, AlignCenter, AlignBottom, yes ? "DO IT." : "NOT NOW.");
         canvas_set_font(canvas, FontSecondary);
         snprintf(buf, sizeof(buf), "%lu decays, %lu bit%s", (unsigned long)app->job_decays,
-                 (unsigned long)app->job_raw_bits, app->job_raw_bits == 1 ? "" : "s");
+                 (unsigned long)app->job.raw_bits, app->job.raw_bits == 1 ? "" : "s");
         canvas_draw_str_aligned(canvas, 64, 64, AlignCenter, AlignBottom, buf);
         break;
     }
@@ -852,7 +820,7 @@ static void draw_dice(Canvas* canvas, App* app) {
         }
         canvas_set_font(canvas, FontSecondary);
         snprintf(buf, sizeof(buf), "%lu decays, %lu bits", (unsigned long)app->job_decays,
-                 (unsigned long)app->job_raw_bits);
+                 (unsigned long)app->job.raw_bits);
         canvas_draw_str_aligned(canvas, 64, 56, AlignCenter, AlignBottom, buf);
         canvas_draw_str_aligned(canvas, 64, 64, AlignCenter, AlignBottom, "[OK] again  [<>] die");
         break;
@@ -906,11 +874,7 @@ static void draw_test(Canvas* canvas, App* app) {
     canvas_draw_str(canvas, 2, 18, buf);
 
     /* Chi-square for a fair D6, 5 degrees of freedom: 95% of fair runs < 11.07 */
-    float chi2 = 0;
-    if(app->test_rolls) {
-        float e = app->test_rolls / 6.0f;
-        for(int i = 0; i < 6; i++) chi2 += (app->test_hist[i] - e) * (app->test_hist[i] - e) / e;
-    }
+    float chi2 = oracle_chi2_uniform(app->test_hist, 6);
     snprintf(buf, sizeof(buf), "ROLLS %lu  X2 %.1f", (unsigned long)app->test_rolls, (double)chi2);
     canvas_draw_str(canvas, 2, 27, buf);
     if(app->test_rolls >= 60) {

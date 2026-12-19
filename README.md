@@ -1,5 +1,7 @@
 # ☢ Atomic Oracle
 
+[![CI](https://github.com/jfoboss/flipper-atomic-oracle/actions/workflows/ci.yml/badge.svg)](https://github.com/jfoboss/flipper-atomic-oracle/actions/workflows/ci.yml) [![Release](https://img.shields.io/github/v/release/jfoboss/flipper-atomic-oracle)](https://github.com/jfoboss/flipper-atomic-oracle/releases/latest)
+
 Flipper Zero app for the GPIO Geiger counter module: a radiation monitor and a true random oracle in a retro wasteland-terminal style.
 
 Приложение для Flipper Zero и GPIO-модуля счётчика Гейгера: радиометр и «атомный оракул» с настоящей случайностью из радиоактивного распада, в стиле ретро-терминала пустоши.
@@ -35,6 +37,10 @@ Flipper Zero app for the GPIO Geiger counter module: a radiation monitor and a t
 - Приложение включает **5V** на гребёнке GPIO и выключает при выходе, если включало само.
 - Пересчёт CPM → мкЗв/ч зависит от трубки и приблизителен. Это не дозиметр для принятия решений о безопасности.
 
+## Установка
+
+Скачайте `.fap` из [последнего релиза](https://github.com/jfoboss/flipper-atomic-oracle/releases/latest) и положите его через qFlipper в `SD Card/apps/GPIO/`.
+
 ## Сборка
 
 ```bash
@@ -49,11 +55,24 @@ ufbt update --channel=release
 ufbt
 ```
 
-Готовый файл: `dist/atomic_oracle.fap`. Положите его на SD-карту в `apps/GPIO/` или запустите прямо на подключённом Flipper:
+Готовый файл: `dist/atomic_oracle.fap`. Запустить прямо на подключённом Flipper:
 
 ```bash
 ufbt launch
 ```
+
+## Тесты
+
+Логика случайности (`oracle_core.c`) не зависит от прошивки и тестируется на компьютере: граничные случаи и симуляция распадов (по 200 000 бросков на режим, проверка χ² и баланса бит).
+
+```bash
+make test
+```
+
+## Разработка и релизы
+
+- Изменения вносятся через pull request в `main`. На каждый PR запускаются тесты и сборка под SDK release и rc (`.github/workflows/ci.yml`), готовый `.fap` лежит в артефактах запуска.
+- **Релиз** (`.github/workflows/release.yml`) запускается после влития PR в `main` и кнопкой **Run workflow** во вкладке Actions. Он публикуется, только если версии `fap_version` из `application.fam` ещё нет в тегах: поднимите версию и добавьте сверху `docs/changelog.md` запись `vX.Y:`. Текст этой записи станет описанием релиза, к нему прикладывается `.fap`.
 
 ## Публикация в Flipper Apps Catalog
 

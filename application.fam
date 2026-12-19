@@ -3,6 +3,7 @@ App(
     name="Atomic Oracle",
     apptype=FlipperAppType.EXTERNAL,
     entry_point="atomic_oracle_app",
+    sources=["atomic_oracle.c", "oracle_core.c"],
     requires=["gui", "storage", "notification"],
     stack_size=4 * 1024,
     fap_icon="atomic_oracle.png",
