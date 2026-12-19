@@ -761,10 +761,10 @@ static void draw_oracle(Canvas* canvas, App* app) {
     case PhaseResult: {
         bool yes = app->result == 1;
         draw_header(canvas, "THE ATOM HAS SPOKEN", NULL);
-        draw_dotted_frame(canvas, 16, 12, 96, 34, app->frame / 3);
-        draw_big_text_centered(canvas, 64, 15, yes ? "YES" : "NO", 4);
+        draw_dotted_frame(canvas, 16, 11, 96, 34, app->frame / 3);
+        draw_big_text_centered(canvas, 64, 14, yes ? "YES" : "NO", 4);
         canvas_set_font(canvas, FontPrimary);
-        canvas_draw_str_aligned(canvas, 64, 54, AlignCenter, AlignBottom, yes ? "DO IT." : "NOT NOW.");
+        canvas_draw_str_aligned(canvas, 64, 55, AlignCenter, AlignBottom, yes ? "DO IT." : "NOT NOW.");
         draw_job_stats(canvas, app, 63);
         break;
     }

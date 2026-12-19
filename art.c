@@ -95,12 +95,6 @@ static void pip(Canvas* canvas, const Xf* t, P2 p) {
         canvas_draw_dot(canvas, px(t, p), py(t, p));
 }
 
-static void label(Canvas* canvas, const Xf* t, P2 at, const char* text, bool rotated) {
-    if(rotated || t->r < 14) return;
-    canvas_set_font(canvas, FontSecondary);
-    canvas_draw_str_aligned(canvas, px(t, at), py(t, at), AlignCenter, AlignCenter, text);
-}
-
 static void die_d4(Canvas* canvas, const Xf* t) {
     static const P2 v[] = {{0, -1}, {-0.95f, 0.75f}, {0.95f, 0.75f}, {0, 0.3f}};
     static const uint8_t e[][2] = {{0, 1}, {1, 2}, {2, 0}, {3, 0}, {3, 1}, {3, 2}};
@@ -131,7 +125,7 @@ static void die_d8(Canvas* canvas, const Xf* t) {
     edges(canvas, t, v, e, 8);
 }
 
-static void die_d10(Canvas* canvas, const Xf* t, bool rot) {
+static void die_d10(Canvas* canvas, const Xf* t) {
     static const P2 v[] = {
         {0, -1},
         {0.95f, -0.15f},
@@ -148,10 +142,9 @@ static void die_d10(Canvas* canvas, const Xf* t, bool rot) {
         {0, 6}, {6, 7}, {7, 8}, {8, 0}, /* front face */
         {7, 3}, {6, 4}, {8, 2}};
     edges(canvas, t, v, e, 13);
-    label(canvas, t, (P2){0, 0.05f}, "10", rot);
 }
 
-static void die_d12(Canvas* canvas, const Xf* t, bool rot) {
+static void die_d12(Canvas* canvas, const Xf* t) {
     P2 outer[10], inner[5];
     for(int i = 0; i < 10; i++) outer[i] = polar(1.0f, -90.0f + 36.0f * i);
     for(int i = 0; i < 5; i++) inner[i] = polar(0.55f, -90.0f + 72.0f * i);
@@ -160,7 +153,6 @@ static void die_d12(Canvas* canvas, const Xf* t, bool rot) {
         line(canvas, t, inner[i], inner[(i + 1) % 5]);
         line(canvas, t, inner[i], outer[2 * i]);
     }
-    label(canvas, t, (P2){0, 0.02f}, "12", rot);
 }
 
 static void die_d20(Canvas* canvas, const Xf* t) {
@@ -186,7 +178,6 @@ static void die_d2(Canvas* canvas, const Xf* t, float rot_deg) {
 
 void art_die(Canvas* canvas, uint8_t sides, int32_t cx, int32_t cy, int32_t r, float rot_deg) {
     Xf t = {cx, cy, r, cosf(rot_deg * DEG2RAD), sinf(rot_deg * DEG2RAD)};
-    bool rot = fabsf(fmodf(rot_deg, 360.0f)) > 0.5f;
     switch(sides) {
     case 2:
         die_d2(canvas, &t, rot_deg);
@@ -201,10 +192,10 @@ void art_die(Canvas* canvas, uint8_t sides, int32_t cx, int32_t cy, int32_t r, f
         die_d8(canvas, &t);
         break;
     case 10:
-        die_d10(canvas, &t, rot);
+        die_d10(canvas, &t);
         break;
     case 12:
-        die_d12(canvas, &t, rot);
+        die_d12(canvas, &t);
         break;
     case 20:
         die_d20(canvas, &t);
@@ -214,14 +205,14 @@ void art_die(Canvas* canvas, uint8_t sides, int32_t cx, int32_t cy, int32_t r, f
         int32_t rr = r * 65 / 100;
         Xf back = {cx - r * 45 / 100, cy - r * 35 / 100, rr, t.c, t.s};
         Xf front = {cx + r * 35 / 100, cy + r * 35 / 100, rr, t.c, t.s};
-        die_d10(canvas, &back, true);
+        die_d10(canvas, &back);
         /* clear the area of the front die so the pair reads as 3D */
         static const P2 hull[] = {
             {0, -1}, {0.95f, -0.15f}, {0.95f, 0.25f}, {0, 1}, {-0.95f, 0.25f}, {-0.95f, -0.15f}};
         canvas_set_color(canvas, ColorWhite);
         fill_convex(canvas, &front, hull, 6);
         canvas_set_color(canvas, ColorBlack);
-        die_d10(canvas, &front, true);
+        die_d10(canvas, &front);
         break;
     }
     default:
