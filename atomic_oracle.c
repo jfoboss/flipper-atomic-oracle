@@ -53,7 +53,6 @@
 #define GRAPH_BUCKET_S        2
 #define TIMER_HZ              64000000u
 #define GLITCH_CYCLES         (64u * 20u) /* pulses closer than 20 us are ringing */
-#define SHORT_INTERVAL_MS     5u
 #define MAX_INTERVAL_MS       60000u /* DWT wraps every ~67 s at 64 MHz */
 #define NO_SIGNAL_MS          20000u
 #define REVEAL_MS             1400u
@@ -162,7 +161,6 @@ typedef struct {
     uint32_t test_bits[2];
     uint32_t test_hist[6];
     uint32_t test_rolls;
-    uint32_t test_short;
     uint32_t test_decays;
 
     Settings settings;
@@ -273,14 +271,13 @@ static void draw_big_text_centered(Canvas* canvas, int32_t cx, int32_t y, const 
 /* Pseudo-graphics                                                    */
 /* ------------------------------------------------------------------ */
 
-#define draw_trefoil art_trefoil
 
 static void draw_header(Canvas* canvas, const char* title, const char* right) {
     canvas_set_color(canvas, ColorBlack);
     canvas_draw_box(canvas, 0, 0, 128, 10);
     canvas_set_color(canvas, ColorWhite);
     canvas_set_font(canvas, FontSecondary);
-    draw_trefoil(canvas, 5, 5, 4, 0);
+    art_trefoil(canvas, 5, 5, 4, 0);
     canvas_draw_str(canvas, 12, 8, title);
     if(right) canvas_draw_str_aligned(canvas, 126, 8, AlignRight, AlignBottom, right);
     canvas_set_color(canvas, ColorBlack);
@@ -471,7 +468,6 @@ static void process_tick(App* app, uint32_t cyc, uint32_t ms) {
         uint32_t interval = cyc - app->last_cyc;
         uint32_t ms_d = ms - app->last_ms;
         if(ms_d < 2 && interval < GLITCH_CYCLES) return; /* contact ringing */
-        if(ms_d < SHORT_INTERVAL_MS) app->test_short++;
 
         if(ms_d > MAX_INTERVAL_MS) {
             oracle_extractor_reset(&app->extractor); /* timer may have wrapped */
@@ -579,7 +575,7 @@ static void draw_boot(Canvas* canvas, App* app) {
         canvas_draw_str(canvas, 2, y, buf);
         chars = chars > len ? chars - len - 4 : 0;
     }
-    draw_trefoil(canvas, 112, 48, 13, (float)app->frame * 3.0f);
+    art_trefoil(canvas, 112, 48, 13, (float)app->frame * 3.0f);
 }
 
 static void draw_status_footer(Canvas* canvas, App* app) {
@@ -599,7 +595,7 @@ static void draw_status_footer(Canvas* canvas, App* app) {
 
 static void draw_menu(Canvas* canvas, App* app) {
     draw_header(canvas, "ATOMIC ORACLE", NULL);
-    draw_trefoil(canvas, 20, 33, 17, app->spin);
+    art_trefoil(canvas, 20, 33, 17, app->spin);
     canvas_draw_circle(canvas, 20, 33, 19);
 
     canvas_set_font(canvas, FontSecondary);
@@ -686,7 +682,7 @@ static void draw_harvest(Canvas* canvas, App* app, const char* title) {
     uint32_t now = furi_get_tick();
     draw_header(canvas, title, NULL);
     bool flash = (int32_t)(app->tick_flash_until - now) > 0;
-    draw_trefoil(canvas, 22, 34, 18, app->spin);
+    art_trefoil(canvas, 22, 34, 18, app->spin);
     canvas_draw_circle(canvas, 22, 34, flash ? 21 : 20);
     if(flash) canvas_draw_circle(canvas, 22, 34, 23);
     if(app->screen == ScreenDice) art_die(canvas, dice_sides[app->dice_idx], 117, 39, 9, 0);
@@ -744,7 +740,7 @@ static void draw_oracle(Canvas* canvas, App* app) {
     switch(app->phase) {
     case PhaseIdle:
         draw_header(canvas, "YES / NO ORACLE", NULL);
-        draw_trefoil(canvas, 22, 36, 16, app->spin);
+        art_trefoil(canvas, 22, 36, 16, app->spin);
         canvas_set_font(canvas, FontPrimary);
         canvas_draw_str(canvas, 46, 24, "ASK YOUR");
         canvas_draw_str(canvas, 46, 35, "QUESTION");
@@ -900,7 +896,6 @@ static void test_reset(App* app) {
     memset(app->test_bits, 0, sizeof(app->test_bits));
     memset(app->test_hist, 0, sizeof(app->test_hist));
     app->test_rolls = 0;
-    app->test_short = 0;
     app->test_decays = 0;
 }
 
