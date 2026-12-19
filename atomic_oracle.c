@@ -2,15 +2,21 @@
  * Atomic Oracle — Geiger counter + true random oracle for Flipper Zero.
  *
  * The GPIO Geiger module pulls pin A7 low on every detected particle.
- * Each pulse is timestamped with the 64 MHz Cortex cycle counter (DWT).
+ * Each pulse is timestamped in the interrupt with TIM2, a 32-bit hardware
+ * timer free-running at 64 MHz. The app holds "insomnia" so the MCU never
+ * enters STOP mode; TIM2 keeps counting through light sleep, so timestamps
+ * are real time. (The CPU cycle counter, DWT, stops while the core sleeps
+ * and measures CPU work, not time: v1.0/v1.1 used it and that was a bug.)
+ * If TIM2 is busy, the app falls back to the 1 ms system tick and allows
+ * PURE mode only.
  *
  * Entropy extraction:
  *   PURE  — von Neumann comparison of two consecutive, non-overlapping
  *           intervals between decays: t1 < t2 -> 0, t1 > t2 -> 1, equal -> drop.
  *           Unbiased for any i.i.d. interval distribution. 1 bit per 2 decays.
- *   TURBO — 4 bits taken from the middle of each interval measured in CPU
- *           cycles (bits 2..5). Decay timing jitter is ~10^8 cycles wide, so
- *           these bits are uniform. 4 bits per decay.
+ *   TURBO — 4 bits taken from the middle of each interval measured in timer
+ *           ticks (bits 2..5, 62.5 ns .. 0.5 us). Intervals spread over
+ *           milliseconds to seconds, so these bits are uniform. 4 bits/decay.
  *
  * Results are mapped to ranges with rejection sampling (no modulo bias).
  *
@@ -42,7 +48,9 @@
 #define CPM_WINDOW_S          60
 #define GRAPH_BUCKETS         64
 #define GRAPH_BUCKET_S        2
+#define TIMER_HZ              64000000u
 #define GLITCH_CYCLES         (64u * 20u) /* pulses closer than 20 us are ringing */
+#define SHORT_INTERVAL_MS     5u
 #define MAX_INTERVAL_MS       60000u /* DWT wraps every ~67 s at 64 MHz */
 #define NO_SIGNAL_MS          20000u
 #define REVEAL_MS             1400u
@@ -96,6 +104,7 @@ typedef enum {
     ScreenOracle,
     ScreenDice,
     ScreenSettings,
+    ScreenTest,
 } Screen;
 
 typedef enum {
@@ -129,11 +138,12 @@ typedef enum {
     MenuGeiger,
     MenuOracle,
     MenuDice,
+    MenuTest,
     MenuSettings,
     MenuCount,
 } MenuItem;
 
-static const char* const menu_names[] = {"RAD MONITOR", "YES / NO", "ATOMIC DIE", "SETTINGS"};
+static const char* const menu_names[] = {"RAD MONITOR", "YES / NO", "ATOMIC DIE", "SELF-TEST", "SETTINGS"};
 
 typedef struct {
     FuriMutex* mutex;
@@ -144,6 +154,14 @@ typedef struct {
     Expansion* expansion;
     FuriTimer* timer;
     bool otg_enabled_by_us;
+    bool tim2_owned; /* true: hardware timestamps; false: 1 ms fallback */
+
+    /* Self-test statistics */
+    uint32_t test_bits[2];
+    uint32_t test_hist[6];
+    uint32_t test_rolls;
+    uint32_t test_short;
+    uint32_t test_decays;
 
     Settings settings;
     Screen screen;
@@ -455,11 +473,17 @@ static void job_start(App* app, uint32_t range) {
 static void job_feed_bit(App* app, uint32_t bit) {
     if(app->phase != PhaseHarvest) return;
     app->job_raw_bits++;
+    if(app->screen == ScreenTest) app->test_bits[bit & 1]++;
     app->job_acc = (app->job_acc << 1) | (bit & 1);
     app->job_bits_have++;
     if(app->job_bits_have < app->job_bits_needed) return;
 
-    if(app->job_acc < app->job_range) {
+    if(app->job_acc < app->job_range && app->screen == ScreenTest) {
+        app->test_hist[app->job_acc]++;
+        app->test_rolls++;
+        app->job_acc = 0;
+        app->job_bits_have = 0;
+    } else if(app->job_acc < app->job_range) {
         app->result = app->job_acc;
         app->phase = PhaseReveal;
         app->reveal_start = furi_get_tick();
@@ -490,11 +514,12 @@ static void process_tick(App* app, uint32_t cyc, uint32_t ms) {
         uint32_t interval = cyc - app->last_cyc;
         uint32_t ms_d = ms - app->last_ms;
         if(ms_d < 2 && interval < GLITCH_CYCLES) return; /* contact ringing */
+        if(ms_d < SHORT_INTERVAL_MS) app->test_short++;
 
         if(ms_d > MAX_INTERVAL_MS) {
             app->have_pend = false; /* cycle counter may have wrapped */
         } else if(app->phase == PhaseHarvest) {
-            if(app->settings.entropy == EntropyTurbo) {
+            if(app->settings.entropy == EntropyTurbo && app->tim2_owned) {
                 uint32_t nib = (interval >> 2) & 0x0F;
                 for(int i = 3; i >= 0 && app->phase == PhaseHarvest; i--) {
                     job_feed_bit(app, (nib >> i) & 1);
@@ -520,8 +545,9 @@ static void process_tick(App* app, uint32_t cyc, uint32_t ms) {
     app->last_tick_ms = ms;
     app->tick_flash_until = ms + 120;
     if(app->phase == PhaseHarvest &&
-       (app->screen == ScreenOracle || app->screen == ScreenDice)) {
+       (app->screen == ScreenOracle || app->screen == ScreenDice || app->screen == ScreenTest)) {
         app->job_decays++;
+        if(app->screen == ScreenTest) app->test_decays++;
         app->spin_speed += 25.0f;
         led(app, &sequence_blink_yellow_10);
     } else if(app->phase != PhaseReveal && app->phase != PhaseResult) {
@@ -629,9 +655,9 @@ static void draw_menu(Canvas* canvas, App* app) {
 
     canvas_set_font(canvas, FontSecondary);
     for(uint8_t i = 0; i < MenuCount; i++) {
-        int32_t y = 20 + i * 10;
+        int32_t y = 19 + i * 9;
         if(i == app->menu_sel) {
-            canvas_draw_box(canvas, 44, y - 8, 84, 10);
+            canvas_draw_box(canvas, 44, y - 8, 84, 9);
             canvas_set_color(canvas, ColorWhite);
             canvas_draw_str(canvas, 47, y, ">");
             canvas_draw_str(canvas, 53, y, menu_names[i]);
@@ -640,7 +666,6 @@ static void draw_menu(Canvas* canvas, App* app) {
             canvas_draw_str(canvas, 53, y, menu_names[i]);
         }
     }
-    canvas_draw_line(canvas, 0, 54, 127, 54);
     draw_status_footer(canvas, app);
 }
 
@@ -862,6 +887,61 @@ static void draw_settings(Canvas* canvas, App* app) {
                                        "");
 }
 
+static void draw_test(Canvas* canvas, App* app) {
+    char buf[40];
+    snprintf(buf, sizeof(buf), "%s %s", entropy_names[app->tim2_owned ? app->settings.entropy : 0],
+             app->tim2_owned ? "HW" : "1ms");
+    draw_header(canvas, "SELF-TEST D6", buf);
+    canvas_set_font(canvas, FontSecondary);
+
+    uint32_t nbits = app->test_bits[0] + app->test_bits[1];
+    uint32_t pct1 = nbits ? (app->test_bits[1] * 1000 + nbits / 2) / nbits : 0;
+    snprintf(buf, sizeof(buf), "BITS %lu  ONES %lu.%lu%%", (unsigned long)nbits,
+             (unsigned long)(pct1 / 10), (unsigned long)(pct1 % 10));
+    canvas_draw_str(canvas, 2, 18, buf);
+
+    /* Chi-square for a fair D6, 5 degrees of freedom: 95% of fair runs < 11.07 */
+    float chi2 = 0;
+    if(app->test_rolls) {
+        float e = app->test_rolls / 6.0f;
+        for(int i = 0; i < 6; i++) chi2 += (app->test_hist[i] - e) * (app->test_hist[i] - e) / e;
+    }
+    snprintf(buf, sizeof(buf), "ROLLS %lu  X2 %.1f", (unsigned long)app->test_rolls, (double)chi2);
+    canvas_draw_str(canvas, 2, 27, buf);
+    if(app->test_rolls >= 60) {
+        canvas_draw_str_aligned(canvas, 127, 27, AlignRight, AlignBottom, chi2 < 11.07f ? "OK" : "BIAS?");
+    } else {
+        canvas_draw_str_aligned(canvas, 127, 27, AlignRight, AlignBottom, "n<60");
+    }
+
+    uint32_t maxv = 1;
+    for(int i = 0; i < 6; i++)
+        if(app->test_hist[i] > maxv) maxv = app->test_hist[i];
+    for(int i = 0; i < 6; i++) {
+        int32_t x = 4 + i * 21;
+        int32_t h = (int32_t)(app->test_hist[i] * 20 / maxv);
+        if(h > 0) canvas_draw_box(canvas, x, 54 - h, 14, h);
+        canvas_draw_frame(canvas, x, 33, 14, 21);
+        snprintf(buf, sizeof(buf), "%lu", (unsigned long)app->test_hist[i]);
+        canvas_draw_str_aligned(canvas, x + 7, 63, AlignCenter, AlignBottom, buf);
+    }
+    /* Face numbers drawn in XOR so they stay readable over the bars */
+    canvas_set_color(canvas, ColorXOR);
+    for(int i = 0; i < 6; i++) {
+        char d[2] = {(char)('1' + i), 0};
+        canvas_draw_str_aligned(canvas, 4 + i * 21 + 7, 44, AlignCenter, AlignCenter, d);
+    }
+    canvas_set_color(canvas, ColorBlack);
+}
+
+static void test_reset(App* app) {
+    memset(app->test_bits, 0, sizeof(app->test_bits));
+    memset(app->test_hist, 0, sizeof(app->test_hist));
+    app->test_rolls = 0;
+    app->test_short = 0;
+    app->test_decays = 0;
+}
+
 static void draw_callback(Canvas* canvas, void* ctx) {
     App* app = ctx;
     furi_mutex_acquire(app->mutex, FuriWaitForever);
@@ -886,6 +966,9 @@ static void draw_callback(Canvas* canvas, void* ctx) {
     case ScreenSettings:
         draw_settings(canvas, app);
         break;
+    case ScreenTest:
+        draw_test(canvas, app);
+        break;
     }
     furi_mutex_release(app->mutex);
 }
@@ -897,8 +980,8 @@ static void draw_callback(Canvas* canvas, void* ctx) {
 static void geiger_isr(void* ctx) {
     App* app = ctx;
     Event ev = {.type = EvTick};
-    ev.tick.cyc = DWT->CYCCNT;
     ev.tick.ms = furi_get_tick();
+    ev.tick.cyc = app->tim2_owned ? TIM2->CNT : ev.tick.ms * (TIMER_HZ / 1000u);
     furi_message_queue_put(app->queue, &ev, 0);
 }
 
@@ -952,8 +1035,12 @@ static bool handle_input(App* app, InputEvent* in) {
         if(k == InputKeyUp) app->menu_sel = (app->menu_sel + MenuCount - 1) % MenuCount;
         if(k == InputKeyDown) app->menu_sel = (app->menu_sel + 1) % MenuCount;
         if(k == InputKeyOk) {
-            static const Screen targets[] = {ScreenGeiger, ScreenOracle, ScreenDice, ScreenSettings};
+            static const Screen targets[] = {ScreenGeiger, ScreenOracle, ScreenDice, ScreenTest, ScreenSettings};
             go(app, targets[app->menu_sel]);
+            if(app->screen == ScreenTest) {
+                test_reset(app);
+                job_start(app, 6);
+            }
         }
         break;
 
@@ -990,6 +1077,17 @@ static bool handle_input(App* app, InputEvent* in) {
             if(app->settings.led) notification_message(app->notif, &sequence_reset_rgb);
             if(app->settings.vibro) notification_message(app->notif, &seq_vibro_short);
             job_start(app, app->screen == ScreenOracle ? 2 : dice_sides[app->dice_idx]);
+        }
+        break;
+
+    case ScreenTest:
+        if(k == InputKeyBack) {
+            go(app, ScreenMenu);
+            break;
+        }
+        if(k == InputKeyOk) {
+            test_reset(app);
+            job_start(app, 6);
         }
         break;
 
@@ -1083,6 +1181,21 @@ int32_t atomic_oracle_app(void* p) {
     app->expansion = furi_record_open(RECORD_EXPANSION);
     expansion_disable(app->expansion);
 
+    /* Real-time timestamps: TIM2 free-running at 64 MHz, no STOP mode. */
+    furi_hal_power_insomnia_enter();
+    if(!furi_hal_bus_is_enabled(FuriHalBusTIM2)) {
+        furi_hal_bus_enable(FuriHalBusTIM2);
+        RCC->APB1SMENR1 |= RCC_APB1SMENR1_TIM2SMEN; /* keep clock in light sleep */
+        TIM2->CR1 = 0;
+        TIM2->PSC = 0;
+        TIM2->ARR = 0xFFFFFFFFu;
+        TIM2->EGR = TIM_EGR_UG;
+        TIM2->CR1 = TIM_CR1_CEN;
+        app->tim2_owned = true;
+    } else {
+        FURI_LOG_W(TAG, "TIM2 busy, falling back to 1 ms timestamps");
+    }
+
     furi_hal_gpio_init(GEIGER_PIN, GpioModeInterruptFall, GpioPullUp, GpioSpeedVeryHigh);
     furi_hal_gpio_add_int_callback(GEIGER_PIN, geiger_isr, app);
 
@@ -1125,6 +1238,12 @@ int32_t atomic_oracle_app(void* p) {
     furi_hal_gpio_remove_int_callback(GEIGER_PIN);
     furi_hal_gpio_init_simple(GEIGER_PIN, GpioModeAnalog);
     if(app->otg_enabled_by_us) furi_hal_power_disable_otg();
+
+    if(app->tim2_owned) {
+        TIM2->CR1 = 0;
+        furi_hal_bus_disable(FuriHalBusTIM2);
+    }
+    furi_hal_power_insomnia_exit();
 
     expansion_enable(app->expansion);
     furi_record_close(RECORD_EXPANSION);
