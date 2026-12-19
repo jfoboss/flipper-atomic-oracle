@@ -741,7 +741,6 @@ static void draw_job_stats(Canvas* canvas, App* app, int32_t baseline) {
 }
 
 static void draw_oracle(Canvas* canvas, App* app) {
-    char buf[40];
     switch(app->phase) {
     case PhaseIdle:
         draw_header(canvas, "YES / NO ORACLE", NULL);

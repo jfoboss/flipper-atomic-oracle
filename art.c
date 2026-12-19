@@ -101,7 +101,7 @@ static void label(Canvas* canvas, const Xf* t, P2 at, const char* text, bool rot
     canvas_draw_str_aligned(canvas, px(t, at), py(t, at), AlignCenter, AlignCenter, text);
 }
 
-static void die_d4(Canvas* canvas, const Xf* t, bool rot) {
+static void die_d4(Canvas* canvas, const Xf* t) {
     static const P2 v[] = {{0, -1}, {-0.95f, 0.75f}, {0.95f, 0.75f}, {0, 0.3f}};
     static const uint8_t e[][2] = {{0, 1}, {1, 2}, {2, 0}, {3, 0}, {3, 1}, {3, 2}};
     edges(canvas, t, v, e, 6);
@@ -124,7 +124,7 @@ static void die_d6(Canvas* canvas, const Xf* t) {
     pip(canvas, t, (P2){0.65f, 0.38f});
 }
 
-static void die_d8(Canvas* canvas, const Xf* t, bool rot) {
+static void die_d8(Canvas* canvas, const Xf* t) {
     static const P2 v[] = {{0, -1}, {0.85f, -0.05f}, {0, 1}, {-0.85f, -0.05f}, {0.1f, 0.12f}};
     static const uint8_t e[][2] = {
         {0, 1}, {1, 2}, {2, 3}, {3, 0}, {3, 4}, {4, 1}, {0, 4}, {4, 2}};
@@ -163,7 +163,7 @@ static void die_d12(Canvas* canvas, const Xf* t, bool rot) {
     label(canvas, t, (P2){0, 0.02f}, "12", rot);
 }
 
-static void die_d20(Canvas* canvas, const Xf* t, bool rot) {
+static void die_d20(Canvas* canvas, const Xf* t) {
     P2 o[6], in[3];
     for(int i = 0; i < 6; i++) o[i] = polar(1.0f, -90.0f + 60.0f * i);
     for(int i = 0; i < 3; i++) in[i] = polar(0.55f, -90.0f + 120.0f * i);
@@ -192,13 +192,13 @@ void art_die(Canvas* canvas, uint8_t sides, int32_t cx, int32_t cy, int32_t r, f
         die_d2(canvas, &t, rot_deg);
         break;
     case 4:
-        die_d4(canvas, &t, rot);
+        die_d4(canvas, &t);
         break;
     case 6:
         die_d6(canvas, &t);
         break;
     case 8:
-        die_d8(canvas, &t, rot);
+        die_d8(canvas, &t);
         break;
     case 10:
         die_d10(canvas, &t, rot);
@@ -207,7 +207,7 @@ void art_die(Canvas* canvas, uint8_t sides, int32_t cx, int32_t cy, int32_t r, f
         die_d12(canvas, &t, rot);
         break;
     case 20:
-        die_d20(canvas, &t, rot);
+        die_d20(canvas, &t);
         break;
     case 100: {
         /* Percentile pair: a tens die behind a units die */

@@ -34,7 +34,7 @@ $(U8G2)/u8g2.h:
 
 screens: $(U8G2)/u8g2.h
 	mkdir -p build/screens
-	$(CC) -std=gnu11 -O1 -w -Itests/emu/include -I$(U8G2) -o build/emu_screens tests/emu/emu_main.c \
+	$(CC) -std=gnu11 -O1 -Wall -Wextra -Werror -Wno-unused-function -Itests/emu/include -isystem $(U8G2) -o build/emu_screens tests/emu/emu_main.c \
 		tests/emu/emu_canvas.c oracle_core.c art.c $(filter-out %glue.c,$(wildcard $(U8G2)/*.c)) \
 		-lm -no-pie -Wl,--unresolved-symbols=ignore-all
 	./build/emu_screens build/screens

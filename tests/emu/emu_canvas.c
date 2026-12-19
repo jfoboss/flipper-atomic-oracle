@@ -73,9 +73,15 @@ FuriStatus furi_mutex_acquire(FuriMutex* m, uint32_t t) { (void)m; (void)t; retu
 FuriStatus furi_mutex_release(FuriMutex* m) { (void)m; return FuriStatusOk; }
 void notification_message(NotificationApp* n, const NotificationSequence* s) { (void)n; (void)s; }
 const NotificationMessage message_vibro_on, message_vibro_off, message_delay_50, message_delay_100, message_delay_250;
-const NotificationSequence sequence_blink_green_10, sequence_blink_yellow_10, sequence_blink_red_10,
-    sequence_set_only_red_255, sequence_set_only_green_255, sequence_set_only_blue_255, sequence_reset_rgb,
-    sequence_display_backlight_enforce_on, sequence_display_backlight_enforce_auto;
+const NotificationSequence sequence_blink_green_10 = {NULL};
+const NotificationSequence sequence_blink_yellow_10 = {NULL};
+const NotificationSequence sequence_blink_red_10 = {NULL};
+const NotificationSequence sequence_set_only_red_255 = {NULL};
+const NotificationSequence sequence_set_only_green_255 = {NULL};
+const NotificationSequence sequence_set_only_blue_255 = {NULL};
+const NotificationSequence sequence_reset_rgb = {NULL};
+const NotificationSequence sequence_display_backlight_enforce_on = {NULL};
+const NotificationSequence sequence_display_backlight_enforce_auto = {NULL};
 EmuTim emu_tim2;
 EmuRcc emu_rcc;
 const GpioPin gpio_ext_pa7;
