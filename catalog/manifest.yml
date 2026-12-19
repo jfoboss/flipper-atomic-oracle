@@ -1,0 +1,15 @@
+# Copy to applications/GPIO/atomic_oracle/manifest.yml in a fork of
+# https://github.com/flipperdevices/flipper-application-catalog
+sourcecode:
+  type: git
+  location:
+    origin: https://github.com/jfoboss/flipper-atomic-oracle.git
+    commit_sha: FULL_COMMIT_SHA
+description: "@./docs/README.md"
+changelog: "@./docs/changelog.md"
+screenshots:
+  - screenshots/menu.png
+  - screenshots/rad_monitor.png
+  - screenshots/oracle_harvest.png
+  - screenshots/oracle_yes.png
+  - screenshots/die_d20.png

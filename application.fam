@@ -1,0 +1,14 @@
+App(
+    appid="atomic_oracle",
+    name="Atomic Oracle",
+    apptype=FlipperAppType.EXTERNAL,
+    entry_point="atomic_oracle_app",
+    requires=["gui", "storage", "notification"],
+    stack_size=4 * 1024,
+    fap_icon="atomic_oracle.png",
+    fap_category="GPIO",
+    fap_version="1.0",
+    fap_author="jfoboss",
+    fap_weburl="https://github.com/jfoboss/flipper-atomic-oracle",
+    fap_description="Geiger counter + true random oracle (yes/no, dice) powered by radioactive decay. Retro wasteland terminal UI.",
+)
