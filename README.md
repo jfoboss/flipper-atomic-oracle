@@ -22,7 +22,7 @@ A radiation monitor and a true random number generator in one app:
 | **YES / NO** | Think of a question and press OK. The oracle harvests entropy from decays, blinks the LED and answers **YES — DO IT.** or **NO — NOT NOW.** | OK ask, Back cancel |
 | **ATOMIC DIE** | D2, D4, D6, D8, D10, D12, D20, D100, each with its own polyhedron icon. A D6 result is shown as a face with pips | ◀▶ pick a die, OK roll |
 | **SELF-TEST** (in Settings) | Rolls a D6 non-stop and shows the share of ones among bits, a face histogram and a χ² test (a fair die stays below 11.07 in 95% of runs; meaningful from 60 rolls) | OK reset, Back exit |
-| **SETTINGS** | Tube (J305, M4011, SBM-20, SI-29BG), clicks, LED, vibro, entropy mode, SELF-TEST. Saved to the SD card | ▲▼ item, ◀▶/OK value |
+| **SETTINGS** | Tube ([J305, M4011, SBM-20, SI-29BG](#tube-presets)), clicks, LED, vibro, entropy mode, SELF-TEST. Saved to the SD card | ▲▼ item, ◀▶/OK value |
 
 The LED blinks on every particle (green / yellow / red by radiation level, yellow while harvesting entropy). While the answer is revealed it cycles colours, then stays green (YES / a die result) or red (NO).
 
@@ -82,6 +82,19 @@ On natural background (J305: roughly 15–30 CPM) in PURE mode a yes/no answer t
 - Geiger counter module with the pulse output on **A7** (active low, falling-edge interrupt).
 - The app turns on **5V** on the GPIO header and turns it off on exit if it was the one that turned it on.
 - The CPM → µSv/h conversion depends on the tube and is approximate. This is not a dosimeter for safety decisions.
+
+### Tube presets
+
+The tube setting only changes the CPM → µSv/h conversion. CPM, the oracle and the dice don't depend on it.
+
+| Preset | What it is | µSv/h per CPM |
+|---|---|---|
+| **J305** | Chinese tube (J305βγ), about 10 cm long. Fitted on the @Kasiin board and on many RadiationD-v1.1 (CAJOE) kits. Default | 0.00812 (≈ 1/123) |
+| **M4011** | Chinese tube, the other common choice on RadiationD-v1.1 (CAJOE) Arduino kits | 0.00657 (≈ 1/152) |
+| **SBM-20** | Soviet/Russian tube (СБМ-20), a classic in DIY dosimeters | 0.00570 (≈ 1/175) |
+| **SI-29BG** | Small Soviet tube (СИ-29БГ), low sensitivity | 0.01000 (1/100) |
+
+The model is printed on the tube. If you can't read it and the module is the @Kasiin board, pick J305. The factors are typical values used in DIY projects, not a calibration of your particular tube.
 
 ## Install
 
