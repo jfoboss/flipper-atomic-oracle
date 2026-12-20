@@ -635,8 +635,8 @@ static void draw_geiger(Canvas* canvas, App* app) {
     canvas_draw_line(canvas, gx, gy, gx + (int32_t)(cosf(na) * (gr - 3)), gy - (int32_t)(sinf(na) * (gr - 3)));
     canvas_draw_disc(canvas, gx, gy, 2);
     canvas_set_font(canvas, FontSecondary);
-    canvas_draw_str(canvas, 2, 51, ".01");
-    canvas_draw_str_aligned(canvas, 61, 51, AlignRight, AlignBottom, "100");
+    canvas_draw_str(canvas, 2, 54, ".01");
+    canvas_draw_str_aligned(canvas, 61, 54, AlignRight, AlignBottom, "100");
 
     /* Readout */
     canvas_set_font(canvas, FontSecondary);
@@ -661,7 +661,14 @@ static void draw_geiger(Canvas* canvas, App* app) {
     canvas_draw_str_aligned(canvas, 97, 44, AlignCenter, AlignBottom, warming_up(app) ? "SCANNING" : level_names[lvl]);
     canvas_set_color(canvas, ColorBlack);
 
-    snprintf(buf, sizeof(buf), "DOSE %.2fuSv", (double)app->dose_usv);
+    /* Three significant digits keep the line clear of the gauge labels */
+    float dose = app->dose_usv;
+    if(dose < 10.0f)
+        snprintf(buf, sizeof(buf), "DOSE %.2fuSv", (double)dose);
+    else if(dose < 100.0f)
+        snprintf(buf, sizeof(buf), "DOSE %.1fuSv", (double)dose);
+    else
+        snprintf(buf, sizeof(buf), "DOSE %.0fuSv", (double)dose);
     canvas_draw_str_aligned(canvas, 127, 53, AlignRight, AlignBottom, buf);
 
     /* History graph (2 s buckets) */
