@@ -5,6 +5,10 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+  # Weekly build against the newest release and rc SDKs, so an SDK update
+  # that breaks the app shows up as a failed run (GitHub emails the owner).
+  schedule:
+    - cron: "17 6 * * 1"
 
 concurrency:
   group: ci-${{ github.ref }}

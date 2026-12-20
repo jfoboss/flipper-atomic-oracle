@@ -136,7 +136,7 @@ make test
 
 ## Development and releases
 
-- Changes go through pull requests to `main`. Every PR runs the tests and builds against the release and rc SDKs (`.github/workflows/ci.yml`); the built `.fap` is in the run artifacts.
+- Changes go through pull requests to `main`. Every PR runs the tests and builds against the release and rc SDKs (`.github/workflows/ci.yml`); the built `.fap` is in the run artifacts. The same CI also runs every Monday against the newest SDKs, so a firmware update that breaks the app shows up as a failed run.
 - **Release** (`.github/workflows/release.yml`) runs after a PR is merged into `main` and from the **Run workflow** button in the Actions tab. It publishes only if `fap_version` from `application.fam` has no tag yet: bump the version and add a `vX.Y:` entry at the top of `docs/changelog.md`. That entry becomes the release notes, and the `.fap` is attached.
 
 ## Publishing to the Flipper Apps Catalog
