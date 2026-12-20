@@ -6,6 +6,8 @@
 
 Flipper Zero app for the GPIO Geiger counter module: a radiation monitor and an "atomic oracle" with true randomness from radioactive decay, in a retro wasteland-terminal style.
 
+<p align="center"><img src="docs/photo.jpg" width="640" alt="Atomic Oracle running on a Flipper Zero with the @Kasiin Geiger counter board (J305 tube)"></p>
+
 A radiation monitor and a true random number generator in one app:
 
 - **Analog rad meter** with a log scale, a ~2 minute history graph and session dose
