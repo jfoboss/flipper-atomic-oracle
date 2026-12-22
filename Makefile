@@ -3,12 +3,19 @@ CFLAGS ?= -std=c11 -O2 -Wall -Wextra -Werror -fsanitize=address,undefined -fno-o
 
 .PHONY: test fap clean preview screens
 
-test: build/test_oracle_core
+test: build/test_oracle_core build/test_app_rolls
 	./build/test_oracle_core
+	./build/test_app_rolls
 
 build/test_oracle_core: tests/test_oracle_core.c oracle_core.c oracle_core.h
 	mkdir -p build
 	$(CC) $(CFLAGS) -o $@ tests/test_oracle_core.c oracle_core.c -lm
+
+# The app's own job_start/process_tick, compiled against the emulator's SDK stubs
+build/test_app_rolls: tests/test_app_rolls.c atomic_oracle.c oracle_core.c oracle_core.h art.c art.h $(wildcard tests/emu/include/*.h tests/emu/include/*/*.h)
+	mkdir -p build
+	$(CC) -std=gnu11 -O2 -Wall -Wextra -Werror -Wno-unused-function -Itests/emu/include -o $@ \
+		tests/test_app_rolls.c oracle_core.c art.c -lm -no-pie -Wl,--unresolved-symbols=ignore-all
 
 fap:
 	ufbt
