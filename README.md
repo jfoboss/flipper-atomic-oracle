@@ -10,7 +10,7 @@ Flipper Zero app for the GPIO Geiger counter module: a radiation monitor and an 
 
 How it works, in 98 seconds: from a Geiger click to a fair yes or no.
 
-https://github.com/user-attachments/assets/38c4e73b-6640-49e6-b9d7-a0e85f78d24f
+https://github.com/user-attachments/assets/2ec5c64b-a311-49ed-bbca-a134f6bfc989
 
 A radiation monitor and a true random number generator in one app:
 
