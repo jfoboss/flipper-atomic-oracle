@@ -2,7 +2,7 @@
 
 [English](README.md) | **Русский**
 
-[![CI](https://github.com/jfoboss/flipper-atomic-oracle/actions/workflows/ci.yml/badge.svg)](https://github.com/jfoboss/flipper-atomic-oracle/actions/workflows/ci.yml) [![Release](https://img.shields.io/github/v/release/jfoboss/flipper-atomic-oracle)](https://github.com/jfoboss/flipper-atomic-oracle/releases/latest)
+[![Каталог приложений Flipper](https://img.shields.io/badge/Flipper_Lab-Atomic_Oracle-FF8200)](https://lab.flipper.net/apps/atomic_oracle) [![CI](https://github.com/jfoboss/flipper-atomic-oracle/actions/workflows/ci.yml/badge.svg)](https://github.com/jfoboss/flipper-atomic-oracle/actions/workflows/ci.yml) [![Release](https://img.shields.io/github/v/release/jfoboss/flipper-atomic-oracle)](https://github.com/jfoboss/flipper-atomic-oracle/releases/latest)
 
 Приложение для Flipper Zero и GPIO-модуля счётчика Гейгера: радиометр и «атомный оракул» с настоящей случайностью из радиоактивного распада, в стиле ретро-терминала пустоши.
 
@@ -104,7 +104,9 @@ https://github.com/user-attachments/assets/35b0682e-d398-4546-9b72-0332f1c6244b
 
 ## Установка
 
-Скачайте `.fap` из [последнего релиза](https://github.com/jfoboss/flipper-atomic-oracle/releases/latest) и положите его через qFlipper в `SD Card/apps/GPIO/`.
+Проще всего из официального каталога: откройте [Atomic Oracle в Flipper Lab](https://lab.flipper.net/apps/atomic_oracle) и нажмите Install или найдите приложение по названию в разделе Apps мобильного приложения Flipper.
+
+Вручную: скачайте `.fap` из [последнего релиза](https://github.com/jfoboss/flipper-atomic-oracle/releases/latest) и положите его через qFlipper в `SD Card/apps/GPIO/`.
 
 ## Сборка
 
