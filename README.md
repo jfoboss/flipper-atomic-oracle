@@ -2,7 +2,7 @@
 
 **English** | [Русский](README.ru.md)
 
-[![CI](https://github.com/jfoboss/flipper-atomic-oracle/actions/workflows/ci.yml/badge.svg)](https://github.com/jfoboss/flipper-atomic-oracle/actions/workflows/ci.yml) [![Release](https://img.shields.io/github/v/release/jfoboss/flipper-atomic-oracle)](https://github.com/jfoboss/flipper-atomic-oracle/releases/latest)
+[![Flipper App Catalog](https://img.shields.io/badge/Flipper_Lab-Atomic_Oracle-FF8200)](https://lab.flipper.net/apps/atomic_oracle) [![CI](https://github.com/jfoboss/flipper-atomic-oracle/actions/workflows/ci.yml/badge.svg)](https://github.com/jfoboss/flipper-atomic-oracle/actions/workflows/ci.yml) [![Release](https://img.shields.io/github/v/release/jfoboss/flipper-atomic-oracle)](https://github.com/jfoboss/flipper-atomic-oracle/releases/latest)
 
 Flipper Zero app for the GPIO Geiger counter module: a radiation monitor and an "atomic oracle" with true randomness from radioactive decay, in a retro wasteland-terminal style.
 
@@ -104,7 +104,9 @@ The model is printed on the tube. If you can't read it and the module is the @Ka
 
 ## Install
 
-Download the `.fap` from the [latest release](https://github.com/jfoboss/flipper-atomic-oracle/releases/latest) and copy it with qFlipper to `SD Card/apps/GPIO/`.
+The easiest way is the official catalog: open [Atomic Oracle in Flipper Lab](https://lab.flipper.net/apps/atomic_oracle) and press Install, or find it by name under Apps in the Flipper mobile app.
+
+Manually: download the `.fap` from the [latest release](https://github.com/jfoboss/flipper-atomic-oracle/releases/latest) and copy it with qFlipper to `SD Card/apps/GPIO/`.
 
 ## Build
 
